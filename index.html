@@ -4,12 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Sets y detalles para regalar de Importadora A&N. Santa Cruz de la Sierra y envíos a Bolivia, previa coordinación.">
+  <meta name="theme-color" content="#f7f1e8">
+  <meta property="og:title" content="Importadora A&N | Catálogo">
+  <meta property="og:description" content="Sets y detalles para regalar. Santa Cruz de la Sierra y envíos a Bolivia, previa coordinación.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_BO">
   <title>Importadora A&N | Catálogo</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./css/styles.css?v=20260916-1">
-  <link rel="stylesheet" href="./css/catalog-home.css?v=20261026-1">
+  <link rel="stylesheet" href="./css/catalog-home.css?v=20261217-1">
 </head>
 <body class="catalog-home">
   <a class="skip-link" href="#catalogo">Ir al catálogo</a>
@@ -31,7 +36,11 @@
   </header>
   <main>
     <section class="gift-intro" aria-labelledby="intro-title">
-      <h1 id="intro-title">¿Para quién buscas un regalo?</h1>
+      <div class="intro-header">
+        <p class="intro-eyebrow">Selección para regalar</p>
+        <h1 id="intro-title">¿Para quién buscas un regalo?</h1>
+        <p class="intro-lead">Sets seleccionados con presentación cuidada y atención directa por WhatsApp.</p>
+      </div>
       <div class="gift-categories">
         <a class="gift-category" href="#catalogo" data-category-link="Mujer">
           <div class="category-photo" data-category-photo="Mujer"><span>Sets para ella</span></div>
@@ -45,7 +54,10 @@
     </section>
     <section class="catalog" id="catalogo" aria-labelledby="catalog-title">
       <div class="section-heading">
-        <h2 id="catalog-title" tabindex="-1">Nuestros sets</h2>
+        <div>
+          <p class="section-eyebrow">Catálogo</p>
+          <h2 id="catalog-title" tabindex="-1">Nuestros sets</h2>
+        </div>
         <div class="filters" role="group" aria-label="Filtrar catálogo">
           <button class="filter active" data-filter="Todos" aria-pressed="true">Todos</button>
           <button class="filter" data-filter="Mujer" aria-pressed="false">Para ella</button>
@@ -83,7 +95,7 @@
     <div id="dialog-content"></div>
   </dialog>
   <script src="./js/home-navigation.js?v=20261026-1" defer></script>
-  <script type="module" src="./js/catalog.js?v=20261026-2"></script>
+  <script type="module" src="./js/catalog.js?v=20261217-1"></script>
 </body>
 </html>
 

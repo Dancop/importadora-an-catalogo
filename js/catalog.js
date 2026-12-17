@@ -100,6 +100,24 @@ function cardTitle(product) {
     .replace(/\s+para\s+(?:caballero|hombre|mujer|dama)\s*$/i, '').trim();
 }
 
+function validHexColor(value) {
+  const color = String(value || '').trim();
+  return /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(color) ? color : '';
+}
+
+function cardSwatches(product) {
+  if ((product?.variants || []).length < 2) return '';
+  const seen = new Set();
+  const items = [];
+  for (const variant of product.variants) {
+    const hex = validHexColor(variant.color_exterior_hex);
+    if (!hex || seen.has(hex.toLowerCase())) continue;
+    seen.add(hex.toLowerCase());
+    items.push(`<span class="swatch-dot" style="--swatch:${escapeHtml(hex)}" title="${escapeHtml(shortPresentationLabel(variant))}"></span>`);
+  }
+  return items.length > 1 ? `<div class="card-swatches" aria-label="Colores disponibles">${items.join('')}</div>` : '';
+}
+
 function card(product) {
   const prices = product.variants.map(v => v.precio_minorista).filter(v => v != null).map(Number).filter(Number.isFinite);
   const displayName = cardTitle(product);
@@ -108,8 +126,9 @@ function card(product) {
   const countBadge = product.variants.length > 1 ? `<span class="variant-count">${product.variants.length} presentaciones</span>` : '';
   const action = product.variants.length > 1 ? 'Ver opciones →' : 'Ver detalles →';
   const summary = String(product.contenido_set || '').trim();
+  const swatches = cardSwatches(product);
   const bottom = `<div class="card-bottom${showPrices ? '' : ' price-hidden'}">${showPrices ? `<strong>${escapeHtml(price)}</strong>` : ''}<button class="text-button" type="button" aria-label="${escapeHtml(action.replace(' →', ''))}: ${escapeHtml(productDisplayName(product))}">${action}</button></div>`;
-  return `<article class="product-card" data-code="${escapeHtml(product.codigo_modelo)}"><div class="product-image">${cover(product)}${countBadge}</div><div class="product-info"><h3>${escapeHtml(displayName)}</h3>${summary ? `<p class="summary">${escapeHtml(summary)}</p>` : ''}${bottom}</div></article>`;
+  return `<article class="product-card" data-code="${escapeHtml(product.codigo_modelo)}"><div class="product-image">${cover(product)}${countBadge}</div><div class="product-info"><h3>${escapeHtml(displayName)}</h3>${summary ? `<p class="summary">${escapeHtml(summary)}</p>` : ''}${swatches}${bottom}</div></article>`;
 }
 
 let currentFilter = 'Todos';
@@ -218,9 +237,11 @@ function presentationCards(product, selectedIndex) {
     const images = parseImages(variant.imagenes);
     const thumb = images[0] || product.imagen_portada || productCover(product) || brandLogo;
     const label = presentationLabel(variant);
+    const hex = validHexColor(variant.color_exterior_hex);
+    const swatch = hex ? `<span class="presentation-swatch" style="--swatch:${escapeHtml(hex)}" aria-hidden="true"></span>` : '';
     return `<button type="button" class="presentation-card${variantIndex === selectedIndex ? ' active' : ''}" data-variant-index="${variantIndex}" aria-pressed="${variantIndex === selectedIndex}">
       <img src="${escapeHtml(thumb)}" alt="">
-      <span class="presentation-card-copy"><strong>${escapeHtml(label)}</strong><small>${images.length > 1 ? `${images.length} fotos` : '1 foto'}</small></span>
+      <span class="presentation-card-copy"><strong>${swatch}${escapeHtml(label)}</strong><small>${images.length > 1 ? `${images.length} fotos` : '1 foto'}</small></span>
       <span class="presentation-selected" aria-hidden="true">✓</span>
     </button>`;
   }).join('');

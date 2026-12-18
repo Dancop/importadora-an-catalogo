@@ -7,7 +7,7 @@ Síntesis editorial de **Oura** (calidez en papel crema, jerarquía tipográfica
 
 ## 1. Principios de marca y dirección artística
 
-1. **Lujo discreto y calidez comercial**: El catálogo no parece una plantilla genérica de e-commerce ni un dashboard SaaS. Se presenta como un catálogo editorial impreso en papel cálido (`--paper`), pensado para regalar con buen gusto.
+1. **Lujo discreto y calidez comercial**: El catálogo no parece una plantilla genérica de e-commerce ni un dashboard SaaS. Se presenta como un catálogo editorial impreso en papel cálido (`--paper`), pensado para presentar regalos y artículos seleccionados para el hogar con buen gusto.
 2. **Fotografía protagonista**: Las imágenes de producto se muestran completas (`object-fit: contain`) sobre un fondo *packshot* neutro cálido (`--packshot`), sin recortes forzados, sin sombras decorativas ni marcos redondeados excesivos.
 3. **Disciplina cromática**: La interfaz descansa sobre neutros cálidos (`--paper`, `--surface`, `--stone`, `--ink-warm`). El color verde de WhatsApp (`--whatsapp`) se reserva **exclusivamente** para los botones de consulta/conversión directa, evitando competir con las fotografías.
 4. **Claridad inmediata**: El usuario elige entre tres líneas comerciales (*Para ella*, *Para él* y *Para el hogar*) y llega al catálogo filtrado sin atravesar una *landing page* extensa.
@@ -26,7 +26,7 @@ Síntesis editorial de **Oura** (calidez en papel crema, jerarquía tipográfica
 | `--hairline` | `#e1dcd3` | Divisores de 1 px, bordes sutiles y separadores estructurales |
 | `--stone` | `#4a4741` | Texto secundario de navegación, bordes de filtros y neutros de marca |
 | `--ink-warm` | `#1c1b1a` | Tinta principal: títulos, nombres de producto, precios y estado activo |
-| `--muted` | `#666057` | Descripciones breves, resúmenes de set y metadatos |
+| `--muted` | `#666057` | Descripciones breves, resúmenes de producto y metadatos |
 | `--gold` | `#a58043` | Acento editorial discreto (cejas/eyebrows, indicadores de foco y detalles) |
 | `--ink-band` | `#19191c` | Banda oscura de cierre (*footer*), contraste alto con texto claro |
 | `--whatsapp` | `#167a49` | Único color de acción de conversión (CTAs de WhatsApp); hover `#10643b` |
@@ -46,7 +46,7 @@ Síntesis editorial de **Oura** (calidez en papel crema, jerarquía tipográfica
 - **UI / Lectura Grotesque Sans**: `'DM Sans', sans-serif`
   - Títulos de tarjeta (`h3`): `13px`, peso `600`, `uppercase`, `letter-spacing: 0.04em`.
   - Cejas / etiquetas de sección (`eyebrow`): `11px–12px`, peso `700`, `uppercase`, `letter-spacing: 0.08em–0.12em`.
-  - Cuerpo / resumen de set: `13px–15px`, peso `400`, `line-height: 1.55`.
+  - Cuerpo / resumen de producto: `13px–15px`, peso `400`, `line-height: 1.55`.
   - Precios: `15px–18px`, peso `700`, `--ink-warm`.
 
 ---

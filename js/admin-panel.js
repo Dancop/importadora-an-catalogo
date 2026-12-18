@@ -382,6 +382,14 @@ function editor(p, i) {
   const retailProfit = calculateProfit(retailValue, ownCostValue);
   const wholesaleMultiplier = calculateMultiplier(baseValue, wholesaleValue, i.multiplicador_mayorista);
   const retailMultiplier = calculateMultiplier(baseValue, retailValue, i.multiplicador_minorista);
+  const rawCategory = String(p.categoria || '').trim();
+  const categoryValue = /^dama$/i.test(rawCategory) ? 'Mujer' : /^caballero$/i.test(rawCategory) ? 'Hombre' : /^(hogar|para el hogar|decoración|decoracion)$/i.test(rawCategory) ? 'Hogar' : rawCategory;
+  const knownCategories = ['Mujer', 'Hombre', 'Hogar'];
+  const categoryOptions = [
+    `<option value="" ${!categoryValue ? 'selected' : ''}>Sin asignar</option>`,
+    ...[['Mujer','Para ella'],['Hombre','Para él'],['Hogar','Para el hogar']].map(([value,label]) => `<option value="${value}" ${categoryValue === value ? 'selected' : ''}>${label}</option>`),
+    ...(categoryValue && !knownCategories.includes(categoryValue) ? [`<option value="${attr(categoryValue)}" selected>${text(categoryValue)}</option>`] : [])
+  ].join('');
   const searchText = normalizeSearch([p.sku, p.codigo_modelo, p.nombre, p.color_caja, p.color_interior, p.descripcion, p.detalle_distintivo].filter(Boolean).join(' '));
   return `<article class="admin-card" data-sku="${attr(p.sku)}" data-first-image="${attr(firstImage)}" data-search="${attr(searchText)}">
     <header class="admin-card-summary">
@@ -428,7 +436,8 @@ function editor(p, i) {
               <div class="admin-section-heading"><div><div><h3 id="identity-${attr(p.sku)}">Información del producto</h3><p>Abre esta sección solo cuando necesites cambiar los datos visibles.</p></div></div></div>
               <label>Nombre del producto<input name="nombre" value="${attr(p.nombre)}" required></label>
               <label>Nombre del modelo (aparece en la portada del catálogo)<input name="nombre_modelo" value="${attr(p.nombre_modelo || '')}" placeholder="${attr(p.nombre || '')}"><small>Se comparte entre todas las presentaciones con el mismo código de modelo. Si lo dejas vacío, se usa el nombre de la presentación más antigua (comportamiento anterior).</small></label>
-              <label>Contenido del set — visible en la portada<textarea name="contenido_set" rows="3" placeholder="Ej.: Reloj · Billetera · Bolígrafo">${attr(p.contenido_set || '')}</textarea><small>Escribe únicamente los artículos incluidos. Se comparte con las presentaciones del mismo modelo. Déjalo vacío para ocultarlo en la portada.</small></label>
+              <label>Línea del catálogo<select name="categoria">${categoryOptions}</select><small>Se comparte con todas las presentaciones del mismo modelo. Elige Para ella, Para él o Para el hogar.</small></label>
+              <label>Resumen del producto — visible en la portada<textarea name="contenido_set" rows="3" placeholder="Ej.: Reloj · Billetera · Bolígrafo o diseño floral dorado">${attr(p.contenido_set || '')}</textarea><small>Escribe una descripción breve de lo que distingue al producto. Se comparte con las presentaciones del mismo modelo. Déjalo vacío para ocultarlo en la portada.</small></label>
               <div class="field-grid">
                 <label>SKU<input name="sku" class="sku-input locked-input" value="${attr(p.sku)}" readonly aria-readonly="true"><small>Identificador protegido; no se modifica.</small></label>
                 <label>Código de modelo<input name="codigo_modelo" value="${attr(p.codigo_modelo || '')}" required></label>
@@ -702,6 +711,7 @@ async function save(event, sku) {
   const retailPrice = nullableNumber(form.precio_minorista.value);
   const modelName = form.nombre_modelo.value.trim() || null;
   const setContents = form.contenido_set.value.trim() || null;
+  const productCategory = form.categoria.value || null;
   const publicData = { nombre: form.nombre.value.trim(), nombre_modelo: modelName, contenido_set: setContents, codigo_modelo: form.codigo_modelo.value.trim(), color_caja:form.color_caja.value.trim(), color_interior:form.color_interior.value.trim() || null, color_exterior_hex: normalizeAdminHex(form.color_exterior_hex.value) || null, color_interior_hex: normalizeAdminHex(form.color_interior_hex.value) || null, descripcion: sanitizeRichHtml(form.descripcion.value), detalle_distintivo: sanitizeRichHtml(form.detalle_distintivo.value), precio_minorista: retailPrice, imagenes: images, imagen_portada: coverUrl, actualizado_en:new Date().toISOString() };
   const privateData = { stock: Number(form.stock.value), precio_base: nullableNumber(form.precio_base.value), factor_costo: nullableNumber(form.factor_costo.value), factor_adquisicion: nullableNumber(form.factor_adquisicion.value), costo_propio: nullableNumber(form.costo_propio.value), multiplicador_mayorista: nullableNumber(form.multiplicador_mayorista.value), multiplicador_minorista: nullableNumber(form.multiplicador_minorista.value), actualizado_en:new Date().toISOString() };
   const modelCode = form.codigo_modelo.value.trim();
@@ -711,6 +721,7 @@ async function save(event, sku) {
   ];
   if (modelCode && coverUrl) updates.push(db.from('productos_publicos').update({ imagen_portada: coverUrl, actualizado_en:new Date().toISOString() }).eq('codigo_modelo', modelCode));
   if (modelCode && modelName) updates.push(db.from('productos_publicos').update({ nombre_modelo: modelName, actualizado_en:new Date().toISOString() }).eq('codigo_modelo', modelCode));
+  if (modelCode) updates.push(db.from('productos_publicos').update({ categoria: productCategory, actualizado_en:new Date().toISOString() }).eq('codigo_modelo', modelCode));
   if (modelCode) updates.push(db.from('productos_publicos').update({ contenido_set: setContents, actualizado_en:new Date().toISOString() }).eq('codigo_modelo', modelCode));
   const results = await Promise.all(updates);
   const failed = results.find(result => result.error)?.error;
@@ -729,9 +740,9 @@ async function save(event, sku) {
     progressBox.hidden = true;
     return;
   }
-  publicProducts = publicProducts.map(product => product.sku === sku ? savedPublic : (modelCode && product.codigo_modelo === modelCode ? { ...product, contenido_set: setContents } : product));
+  publicProducts = publicProducts.map(product => product.sku === sku ? savedPublic : (modelCode && product.codigo_modelo === modelCode ? { ...product, contenido_set: setContents, categoria: productCategory } : product));
   if (modelCode) document.querySelectorAll('.admin-card form').forEach(otherForm => {
-    if (otherForm !== form && otherForm.codigo_modelo?.value.trim() === modelCode && otherForm.contenido_set) otherForm.contenido_set.value = setContents || '';
+    if (otherForm !== form && otherForm.codigo_modelo?.value.trim() === modelCode) { if (otherForm.contenido_set) otherForm.contenido_set.value = setContents || ''; if (otherForm.categoria) otherForm.categoria.value = productCategory || ''; }
   });
   const wrapper = document.createElement('div');
   wrapper.innerHTML = editor(savedPublic, savedPrivate);

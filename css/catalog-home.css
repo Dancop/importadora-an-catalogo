@@ -134,7 +134,7 @@
 }
 .gift-categories {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 28px;
 }
 .gift-category { display: block; min-width: 0; }
@@ -659,9 +659,10 @@
   .intro-header { margin-bottom: 20px; }
   .gift-intro h1 { font-size: 30px; max-width: 400px; }
   .intro-lead { font-size: 14px; margin-top: 8px; }
-  .gift-categories { gap: 12px; }
-  .category-photo { aspect-ratio: 1 / 1; max-height: none; padding: 10px; }
-  .category-label { font-size: 12px; padding: 10px 0; }
+  .gift-categories { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .category-photo { aspect-ratio: 1 / 1; max-height: none; padding: 8px; }
+  .category-label { font-size: 10px; line-height: 1.35; padding: 10px 0; letter-spacing: 0.025em; }
+  .category-label > span { font-size: 12px; }
   .catalog-home .catalog { padding: 36px 16px 56px; scroll-margin-top: 110px; }
   .catalog-home .section-heading { gap: 14px; align-items: flex-start; margin-bottom: 12px; }
   .catalog-home .section-heading h2 { font-size: 27px; }

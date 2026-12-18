@@ -5,6 +5,18 @@ Sistema web para catálogo, productos, inventario, ventas, finanzas, usuarios y 
 ## Versión actual
 **0.9.7 — Navegación persistente y galería administrativa mejorada**
 
+## Actualización del catálogo público — tres líneas comerciales
+
+La portada y los filtros del catálogo incorporan tres líneas: **Para ella**, **Para él** y **Para el hogar**. La categoría interna nueva es `Hogar`; se puede asignar desde el panel administrativo y se guarda en `productos_publicos.categoria`. La categoría se aplica a todas las presentaciones que comparten el mismo `codigo_modelo`.
+
+- El catálogo usa lenguaje genérico de productos y deja de asumir que todo el inventario son sets.
+- Se conserva la identidad editorial, la tipografía, la paleta cálida y el tratamiento fotográfico existente.
+- Las categorías históricas `Dama` y `Caballero` siguen siendo compatibles y se normalizan como `Mujer` y `Hombre`.
+- **No requiere migración SQL**: reutiliza la columna existente `productos_publicos.categoria`.
+- La línea Hogar no incorpora modelos ni fotografías de muestra a la base de datos. Los artículos reales deben cargarse desde el panel, con datos e imágenes verificados.
+
+
+
 ### Novedades de v0.9.7
 - El administrador conserva la sección al actualizar y permite enlaces como `#/productos`.
 - Galería con selección múltiple contextual, portada destacada, orden manual y eliminación segura.

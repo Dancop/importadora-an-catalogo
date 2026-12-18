@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Sets y detalles para regalar de Importadora A&N. Santa Cruz de la Sierra y envíos a Bolivia, previa coordinación.">
+  <meta name="description" content="Regalos, accesorios y artículos para el hogar de Importadora A&N. Santa Cruz de la Sierra y envíos a Bolivia, previa coordinación.">
   <meta name="theme-color" content="#f7f1e8">
   <meta property="og:title" content="Importadora A&N | Catálogo">
-  <meta property="og:description" content="Sets y detalles para regalar. Santa Cruz de la Sierra y envíos a Bolivia, previa coordinación.">
+  <meta property="og:description" content="Regalos, accesorios y artículos para el hogar. Santa Cruz de la Sierra y envíos a Bolivia, previa coordinación.">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_BO">
   <title>Importadora A&N | Catálogo</title>
@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./css/styles.css?v=20260916-1">
-  <link rel="stylesheet" href="./css/catalog-home.css?v=20261217-1">
+  <link rel="stylesheet" href="./css/catalog-home.css?v=20261218-1">
 </head>
 <body class="catalog-home">
   <a class="skip-link" href="#catalogo">Ir al catálogo</a>
@@ -37,9 +37,9 @@
   <main>
     <section class="gift-intro" aria-labelledby="intro-title">
       <div class="intro-header">
-        <p class="intro-eyebrow">Selección para regalar</p>
-        <h1 id="intro-title">¿Para quién buscas un regalo?</h1>
-        <p class="intro-lead">Sets seleccionados con presentación cuidada y atención directa por WhatsApp.</p>
+        <p class="intro-eyebrow">Regalos y detalles para cada espacio</p>
+        <h1 id="intro-title">Detalles que hacen especial cada espacio.</h1>
+        <p class="intro-lead">Una selección de regalos, accesorios y artículos para el hogar, con atención directa por WhatsApp.</p>
       </div>
       <div class="gift-categories">
         <a class="gift-category" href="#catalogo" data-category-link="Mujer">
@@ -50,18 +50,23 @@
           <div class="category-photo" data-category-photo="Hombre"><span>Sets para él</span></div>
           <span class="category-label">Para él <span aria-hidden="true">→</span></span>
         </a>
+        <a class="gift-category" href="#catalogo" data-category-link="Hogar">
+          <div class="category-photo" data-category-photo="Hogar"><span>Artículos para el hogar</span></div>
+          <span class="category-label">Para el hogar <span aria-hidden="true">→</span></span>
+        </a>
       </div>
     </section>
     <section class="catalog" id="catalogo" aria-labelledby="catalog-title">
       <div class="section-heading">
         <div>
           <p class="section-eyebrow">Catálogo</p>
-          <h2 id="catalog-title" tabindex="-1">Nuestros sets</h2>
+          <h2 id="catalog-title" tabindex="-1">Nuestra selección</h2>
         </div>
         <div class="filters" role="group" aria-label="Filtrar catálogo">
           <button class="filter active" data-filter="Todos" aria-pressed="true">Todos</button>
           <button class="filter" data-filter="Mujer" aria-pressed="false">Para ella</button>
           <button class="filter" data-filter="Hombre" aria-pressed="false">Para él</button>
+          <button class="filter" data-filter="Hogar" aria-pressed="false">Para el hogar</button>
         </div>
       </div>
       <p class="catalog-result" id="catalog-result" role="status" aria-live="polite"></p>
@@ -73,14 +78,15 @@
     <div class="footer-grid">
       <div class="footer-identity">
         <a class="brand" href="./"><img data-brand-logo src="./assets/logo.png" alt="" width="48" height="48"><span data-brand-name>Importadora A&amp;N</span></a>
-        <p>Sets y detalles para regalar.</p>
+        <p>Regalos, accesorios y artículos para el hogar.</p>
         <p>Santa Cruz de la Sierra, Bolivia.</p>
       </div>
       <nav class="footer-links" aria-label="Catálogo en el pie de página">
         <h2>Explora</h2>
-        <a href="#catalogo" data-category-link="Todos">Todos los sets</a>
+        <a href="#catalogo" data-category-link="Todos">Todos los productos</a>
         <a href="#catalogo" data-category-link="Mujer">Para ella</a>
         <a href="#catalogo" data-category-link="Hombre">Para él</a>
+        <a href="#catalogo" data-category-link="Hogar">Para el hogar</a>
       </nav>
       <section class="footer-contact" id="entregas" aria-labelledby="delivery-title">
         <h2 id="delivery-title">Entregas y consultas</h2>
@@ -95,7 +101,7 @@
     <div id="dialog-content"></div>
   </dialog>
   <script src="./js/home-navigation.js?v=20261026-1" defer></script>
-  <script type="module" src="./js/catalog.js?v=20261217-1"></script>
+  <script type="module" src="./js/catalog.js?v=20261218-1"></script>
 </body>
 </html>
 

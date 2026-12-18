@@ -34,8 +34,9 @@ function parseImages(value) {
 
 function normalizeCategory(value) {
   const category = String(value ?? '').trim();
-  if (/^dama$/i.test(category)) return 'Mujer';
-  if (/^caballero$/i.test(category)) return 'Hombre';
+  if (/^(dama|mujer|para ella)$/i.test(category)) return 'Mujer';
+  if (/^(caballero|hombre|para él|para el)$/i.test(category)) return 'Hombre';
+  if (/^(hogar|para el hogar|decoración|decoracion)$/i.test(category)) return 'Hogar';
   return category;
 }
 
@@ -138,7 +139,11 @@ function render(filter = currentFilter) {
   grid.innerHTML = visible.map(card).join('');
   grid.querySelectorAll('.text-button').forEach(button => button.addEventListener('click', () => openProduct(button.closest('[data-code]').dataset.code)));
   const result = document.querySelector('#catalog-result');
-  if (result) result.textContent = visible.length ? `${visible.length} ${visible.length === 1 ? 'set' : 'sets'}${filter === 'Mujer' ? ' para ella' : filter === 'Hombre' ? ' para él' : ''}` : 'No hay sets disponibles en esta categoría por el momento.';
+  const categoryLabel = ({ Mujer: ' para ella', Hombre: ' para él', Hogar: ' para el hogar' })[filter] || '';
+  const productLabel = visible.length === 1 ? 'producto' : 'productos';
+  if (result) result.textContent = visible.length
+    ? `${visible.length} ${productLabel}${categoryLabel}`
+    : 'No hay productos disponibles en esta categoría por el momento.';
 }
 
 function selectCategory(filter, moveToCatalog = false) {
@@ -155,16 +160,17 @@ function renderCategoryPhotos() {
   document.querySelectorAll('[data-category-photo]').forEach(container => {
     const category = container.dataset.categoryPhoto;
     const candidates = groups.filter(product => product.categoria === category && productCover(product));
-    // Prefer the sets used in the approved sketch, then fall back to the existing catalog order.
-    const preferred = category === 'Mujer' ? /coraz[oó]n/i : /tomi/i;
-    const product = candidates.find(item => preferred.test(productDisplayName(item))) || candidates[0];
+    // Mantiene las fotografías existentes como portada de cada línea; Hogar usa el primer artículo disponible.
+    const preferred = category === 'Mujer' ? /coraz[oó]n/i : category === 'Hombre' ? /tomi/i : null;
+    const product = (preferred && candidates.find(item => preferred.test(productDisplayName(item)))) || candidates[0];
     if (!product) return;
     const img = document.createElement('img');
     img.src = productCover(product);
     img.alt = productDisplayName(product);
     img.decoding = 'async';
     img.addEventListener('error', () => {
-      container.replaceChildren(Object.assign(document.createElement('span'), { textContent: category === 'Mujer' ? 'Sets para ella' : 'Sets para él' }));
+      const fallbackLabel = ({ Mujer: 'Sets para ella', Hombre: 'Sets para él', Hogar: 'Artículos para el hogar' })[category] || category;
+      container.replaceChildren(Object.assign(document.createElement('span'), { textContent: fallbackLabel }));
     }, { once: true });
     container.replaceChildren(img);
   });

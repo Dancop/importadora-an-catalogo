@@ -74,10 +74,10 @@ Síntesis editorial de **Oura** (calidez en papel crema, jerarquía tipográfica
    - Área *packshot* `1:1` sin bordes ni sombras, con zoom sutil (`scale(1.02)`) en hover.
    - Badge de cantidad de presentaciones en esquina superior izquierda (`0px` de radio, fondo `--ink-warm`).
    - Título en mayúsculas, resumen breve del producto, muestras de color (*swatches*) cuando existan valores hexadecimales en base de datos, precio (si `mostrar_precios` está activo) y acción `Ver opciones →` / `Ver detalles →`.
-5. **Líneas comerciales**: `Mujer` se presenta como *Para ella*, `Hombre` como *Para él* y `Hogar` como *Para el hogar*. Los nombres internos de categoría se conservan para compatibilidad con `productos_publicos.categoria`; el catálogo normaliza alias históricos `Dama` y `Caballero`.
 4. **Modal de producto (`#product-dialog`)**:
    - Dos columnas en escritorio (galería + selector de presentaciones a la izquierda; detalles, acordeones y acciones fijas a la derecha) y flujo vertical en móvil.
    - Barra de acciones (`.dialog-actions`) con fondo sólido (`--surface`), borde superior `1px solid var(--hairline)` y `position: sticky; bottom: 0` para evitar superposición de texto al hacer scroll.
+5. **Líneas comerciales**: `Mujer` se presenta como *Para ella*, `Hombre` como *Para él* y `Hogar` como *Para el hogar*. Los nombres internos de categoría se conservan para compatibilidad con `productos_publicos.categoria`; el catálogo normaliza alias históricos `Dama` y `Caballero`.
 
 ---
 

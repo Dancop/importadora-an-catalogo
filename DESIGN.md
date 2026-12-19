@@ -11,6 +11,7 @@ Síntesis editorial de **Oura** (calidez en papel crema, jerarquía tipográfica
 2. **Fotografía protagonista**: Las imágenes de producto se muestran completas (`object-fit: contain`) sobre un fondo *packshot* neutro cálido (`--packshot`), sin recortes forzados, sin sombras decorativas ni marcos redondeados excesivos.
 3. **Disciplina cromática**: La interfaz descansa sobre neutros cálidos (`--paper`, `--surface`, `--stone`, `--ink-warm`). El color verde de WhatsApp (`--whatsapp`) se reserva **exclusivamente** para los botones de consulta/conversión directa, evitando competir con las fotografías.
 4. **Claridad inmediata**: El usuario accede directamente a la selección (*Para ella* / *Para él*) y al catálogo completo sin atravesar una *landing page* extensa.
+5. **Cobertura de entregas explícita**: La portada comunica literalmente **«Envíos a toda Bolivia»** para dejar clara la cobertura nacional, sin alterar el tono sobrio del encabezado. La sección de entregas precisa que los envíos se coordinan previamente.
 
 ---
 
@@ -67,7 +68,7 @@ Síntesis editorial de **Oura** (calidez en papel crema, jerarquía tipográfica
 
 ## 5. Componentes clave
 
-1. **Encabezado (`site-header`)**: Fondo `--paper`, borde inferior `1px solid var(--hairline)`, marca a la izquierda, navegación sobria a la derecha + CTA WhatsApp, y franja superior/inferior de ubicación (`Santa Cruz de la Sierra · Envíos a Bolivia`).
+1. **Encabezado (`site-header`)**: Fondo `--paper`, borde inferior `1px solid var(--hairline)`, marca a la izquierda, navegación sobria a la derecha + CTA WhatsApp, y franja de ubicación (`Santa Cruz de la Sierra · Envíos a toda Bolivia`).
 2. **Introducción de regalo (`gift-intro`)**: Eyebrow editorial + título `¿Para quién buscas un regalo?` + dos accesos visuales directos (*Para ella*, *Para él*) que filtran y llevan al catálogo.
 3. **Ficha de producto (`product-card`)**:
    - Área *packshot* `1:1` sin bordes ni sombras, con zoom sutil (`scale(1.02)`) en hover.
@@ -83,3 +84,4 @@ Síntesis editorial de **Oura** (calidez en papel crema, jerarquía tipográfica
 
 - **Alcance CSS**: Todos los estilos del catálogo público viven en `css/catalog-home.css` bajo `.catalog-home`. No modificar `css/styles.css` sin verificar impacto en `dmmpadmin/`.
 - **Datos reales**: No inventar precios, piezas, materiales ni disponibilidad. Cualquier dato ausente en Supabase (`productos_publicos`) debe ocultarse limpiamente sin romper la jerarquía visual.
+- **Comunicación de cobertura**: Mantener la expresión **«Envíos a toda Bolivia»** en la franja de ubicación y en los metadatos descriptivos de la portada. En el pie de página usar **«Entregas en Santa Cruz y envíos a toda Bolivia, previa coordinación»**. Si cambian las condiciones logísticas, actualizar estos textos para no prometer una cobertura que ya no esté vigente.

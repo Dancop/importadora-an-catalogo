@@ -151,57 +151,99 @@
         </div>
       </section>
       <section id="finance-panel" class="finance-module" data-panel-section hidden>
-        <div class="panel-heading-row">
+        <div class="panel-heading-row finance-main-heading">
           <div>
             <p class="eyebrow">Control financiero</p>
-            <h2>Finanzas y ganancias</h2>
-            <p>Resumen histórico acumulado, evolución mensual, monto a devolver al proveedor y reporte por período.</p>
+            <h2>Finanzas</h2>
+            <p>Consulta el estado del negocio, revisa ventas y controla los pagos al proveedor.</p>
           </div>
           <div class="finance-header-actions">
             <button id="finance-refresh" class="button secondary" type="button">Actualizar</button>
-            <button id="finance-export-csv" class="button secondary" type="button">Exportar CSV</button>
-            <button id="finance-export-pdf" class="button primary" type="button">Exportar PDF</button>
+            <button id="finance-export-csv" class="button secondary" type="button">CSV</button>
+            <button id="finance-export-pdf" class="button primary" type="button">PDF</button>
           </div>
         </div>
 
         <div id="finance-status" class="dashboard-status" hidden>Cargando información financiera…</div>
 
-        <div class="finance-section-block">
-          <div class="finance-block-header">
-            <div><p class="eyebrow">Acumulado total</p><h3>Ganancias históricas</h3></div>
-          </div>
-          <div id="finance-historical-cards" class="dashboard-cards" aria-live="polite"></div>
-        </div>
+        <nav class="finance-view-switch" role="tablist" aria-label="Secciones de finanzas">
+          <button class="active" type="button" data-finance-view="overview" role="tab" aria-selected="true">Resumen</button>
+          <button type="button" data-finance-view="movements" role="tab" aria-selected="false">Ventas</button>
+          <button type="button" data-finance-view="provider" role="tab" aria-selected="false">Proveedor</button>
+        </nav>
 
-        <div class="finance-section-block">
-          <div class="finance-block-header">
-            <div><p class="eyebrow">Resumen por período</p><h3>Evolución mensual</h3><p>Toca cualquier mes para ver su detalle de ventas y pagos.</p></div>
+        <section class="finance-view-panel" data-finance-view-panel="overview">
+          <div class="finance-section-block">
+            <div class="finance-block-header"><div><p class="eyebrow">Estado del negocio</p><h3>Resumen histórico</h3></div></div>
+            <div id="finance-historical-cards" class="dashboard-cards" aria-live="polite"></div>
           </div>
-          <div id="finance-monthly-history"></div>
-        </div>
 
-        <div class="finance-section-block">
-          <div class="finance-month-toolbar">
-            <div>
-              <p class="eyebrow">Reporte del mes</p>
-              <h3 id="finance-month-title">Mes actual</h3>
+          <div class="finance-section-block finance-chart-section">
+            <div class="finance-block-header">
+              <div><p class="eyebrow">Evolución del negocio</p><h3>Ingresos, costo y ganancia</h3><p>Comparación de los últimos seis meses. Toca un mes para consultar sus movimientos.</p></div>
             </div>
-            <div class="finance-month-controls">
-              <button id="finance-prev-month" class="button secondary" type="button">Mes anterior</button>
-              <button id="finance-current-month" class="button secondary" type="button">Mes actual</button>
-              <label class="finance-month-picker"><span>Período</span><input id="finance-month" type="month"></label>
+            <div class="finance-chart-legend" aria-label="Leyenda del gráfico">
+              <span><i class="income"></i>Ingresos</span>
+              <span><i class="cost"></i>Costo proveedor</span>
+              <span><i class="gain"></i>Ganancia</span>
             </div>
+            <div id="finance-monthly-chart" class="finance-monthly-chart" aria-live="polite"></div>
           </div>
-          <div id="finance-month-cards" class="dashboard-cards" aria-live="polite"></div>
-          <div class="finance-detail-grid">
+
+          <div class="finance-overview-grid">
             <article class="dashboard-widget">
-              <header><div><p class="eyebrow">Operaciones</p><h3>Ventas del mes</h3></div></header>
-              <div id="finance-month-sales"></div>
+              <header><div><p class="eyebrow">Actividad reciente</p><h3>Últimas ventas</h3></div><button class="text-button" type="button" data-finance-view="movements">Ver todas</button></header>
+              <div id="finance-recent-sales" class="finance-stack"></div>
             </article>
             <article class="dashboard-widget">
-              <header><div><p class="eyebrow">Proveedor</p><h3>Liquidaciones del mes</h3></div></header>
-              <div id="finance-month-settlements" class="dashboard-list"></div>
+              <header><div><p class="eyebrow">Último movimiento</p><h3>Liquidación al proveedor</h3></div><button class="text-button" type="button" data-finance-view="provider">Ver proveedor</button></header>
+              <div id="finance-last-settlement" class="finance-stack"></div>
             </article>
+          </div>
+
+          <div class="finance-section-block">
+            <div class="finance-block-header"><div><p class="eyebrow">Tendencia</p><h3>Resumen por mes</h3><p>Selecciona un mes para revisar sus ventas y liquidaciones.</p></div></div>
+            <div id="finance-monthly-history" class="finance-month-grid"></div>
+          </div>
+        </section>
+
+        <section class="finance-view-panel" data-finance-view-panel="movements" hidden>
+          <div class="finance-section-block">
+            <div class="finance-movements-toolbar">
+              <div><p class="eyebrow">Historial comercial</p><h3 id="finance-period-title">Historial completo</h3></div>
+              <label class="finance-filter-field"><span>Período</span><select id="finance-month"><option value="all">Todos los meses</option></select></label>
+            </div>
+            <label class="finance-search-field"><span>Buscar venta</span><input id="finance-search" type="search" placeholder="Número, cliente o teléfono…" autocomplete="off"></label>
+            <div id="finance-period-cards" class="dashboard-cards" aria-live="polite"></div>
+            <div class="finance-list-heading"><h3>Operaciones</h3><small>Ventas completadas</small></div>
+            <div id="finance-sales-list" class="finance-stack"></div>
+          </div>
+
+          <div class="finance-section-block">
+            <div class="finance-list-heading"><h3>Liquidaciones del período</h3><small>Pagos registrados al proveedor</small></div>
+            <div id="finance-period-settlements" class="finance-stack"></div>
+          </div>
+        </section>
+
+        <section class="finance-view-panel" data-finance-view-panel="provider" hidden>
+          <div class="finance-section-block">
+            <div class="finance-block-header"><div><p class="eyebrow">Control de pagos</p><h3>Cuenta del proveedor</h3><p>Separa el costo generado por las ventas de los pagos efectivamente realizados.</p></div></div>
+            <div id="finance-provider-cards" class="dashboard-cards" aria-live="polite"></div>
+          </div>
+          <div class="finance-section-block">
+            <div class="finance-list-heading"><h3>Historial de liquidaciones</h3><small>Solo pagos registrados y no anulados</small></div>
+            <div id="finance-provider-payments" class="finance-stack"></div>
+          </div>
+        </section>
+
+        <div id="finance-detail-modal" class="finance-detail-modal" hidden role="dialog" aria-modal="true" aria-labelledby="finance-detail-title">
+          <div class="finance-detail-card">
+            <header class="finance-detail-header">
+              <div><p class="eyebrow">Detalle de operación</p><h3 id="finance-detail-title">Venta</h3><p id="finance-detail-meta"></p></div>
+              <button id="finance-detail-close" class="icon-button" type="button" aria-label="Cerrar">×</button>
+            </header>
+            <div id="finance-detail-items" class="finance-detail-items"></div>
+            <div id="finance-detail-totals" class="finance-detail-totals"></div>
           </div>
         </div>
       </section>

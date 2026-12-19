@@ -69,7 +69,7 @@ function bindEvents() {
 
 function setView(view) {
   activeView = view;
-  document.querySelectorAll('[data-finance-view]').forEach(button => {
+  document.querySelectorAll('.finance-view-switch [data-finance-view]').forEach(button => {
     const active = button.dataset.financeView === view;
     button.classList.toggle('active', active);
     button.setAttribute('aria-selected', String(active));

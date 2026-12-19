@@ -13,6 +13,7 @@ import { db } from './supabase-client.js';
 import { WHATSAPP } from './config.js';
 import { initializeDashboard, refreshDashboard } from './modules/dashboard.js';
 import { initializeSales, openSales } from './modules/ventas.js';
+import { initializeFinance, openFinance, invalidateFinance } from './modules/finanzas.js';
 import { initializeCatalogPdf } from './catalog-pdf.js';
 const adminView = document.querySelector('#admin-view');
 let currentRole = null;
@@ -71,6 +72,7 @@ function openAdminPanel(target, updateAddress = true) {
   closeMobileMore();
   if (target === 'dashboard-panel') refreshDashboard();
   if (target === 'sales-panel') openSales();
+  if (target === 'finance-panel') openFinance();
   if ((target === 'products-panel' || target === 'profitability-panel' || target === 'catalog-settings-panel') && !productsLoaded) ensureProductsLoaded();
   window.scrollTo({ top: 0, behavior: 'auto' });
 }
@@ -88,7 +90,8 @@ export async function initializeAdminPanel(role, profile) {
   currentProfile = profile;
   applyRoleUI();
   initializeDashboard({ db, profile, openPanel: openAdminPanel });
-  initializeSales({ db, role, profile, openPanel: openAdminPanel, onSaleRegistered: () => { productsLoaded = false; refreshDashboard(); } });
+  initializeSales({ db, role, profile, openPanel: openAdminPanel, onSaleRegistered: () => { productsLoaded = false; refreshDashboard(); invalidateFinance(); } });
+  initializeFinance({ db, role, profile });
   initializeMobileMoreMenu();
   openAdminPanel(panelFromHash(), false);
   window.addEventListener('hashchange', () => openAdminPanel(panelFromHash(), false));

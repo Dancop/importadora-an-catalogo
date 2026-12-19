@@ -150,8 +150,60 @@
           </div>
         </div>
       </section>
-      <section id="finance-panel" class="module-placeholder" data-panel-section hidden>
-        <div class="module-placeholder-card"><span class="module-icon">Bs</span><p class="eyebrow">Próximamente</p><h2>Finanzas</h2><p>Liquidaciones entregadas al proveedor, monto generado por ventas y saldo pendiente.</p></div>
+      <section id="finance-panel" class="finance-module" data-panel-section hidden>
+        <div class="panel-heading-row">
+          <div>
+            <p class="eyebrow">Control financiero</p>
+            <h2>Finanzas y ganancias</h2>
+            <p>Resumen histórico acumulado, evolución mensual, monto a devolver al proveedor y reporte por período.</p>
+          </div>
+          <div class="finance-header-actions">
+            <button id="finance-refresh" class="button secondary" type="button">Actualizar</button>
+            <button id="finance-export-csv" class="button secondary" type="button">Exportar CSV</button>
+            <button id="finance-export-pdf" class="button primary" type="button">Exportar PDF</button>
+          </div>
+        </div>
+
+        <div id="finance-status" class="dashboard-status" hidden>Cargando información financiera…</div>
+
+        <div class="finance-section-block">
+          <div class="finance-block-header">
+            <div><p class="eyebrow">Acumulado total</p><h3>Ganancias históricas</h3></div>
+          </div>
+          <div id="finance-historical-cards" class="dashboard-cards" aria-live="polite"></div>
+        </div>
+
+        <div class="finance-section-block">
+          <div class="finance-block-header">
+            <div><p class="eyebrow">Resumen por período</p><h3>Evolución mensual</h3><p>Toca cualquier mes para ver su detalle de ventas y pagos.</p></div>
+          </div>
+          <div id="finance-monthly-history"></div>
+        </div>
+
+        <div class="finance-section-block">
+          <div class="finance-month-toolbar">
+            <div>
+              <p class="eyebrow">Reporte del mes</p>
+              <h3 id="finance-month-title">Mes actual</h3>
+            </div>
+            <div class="finance-month-controls">
+              <button id="finance-prev-month" class="button secondary" type="button">Mes anterior</button>
+              <button id="finance-current-month" class="button secondary" type="button">Mes actual</button>
+              <label class="finance-month-picker"><span>Período</span><input id="finance-month" type="month"></label>
+            </div>
+          </div>
+          <div id="finance-month-cards" class="dashboard-cards" aria-live="polite"></div>
+          <div class="finance-detail-grid">
+            <article class="dashboard-widget">
+              <header><div><p class="eyebrow">Operaciones</p><h3>Ventas del mes</h3></div></header>
+              <div id="finance-month-sales"></div>
+            </article>
+            <article class="dashboard-widget">
+              <header><div><p class="eyebrow">Proveedor</p><h3>Liquidaciones del mes</h3></div></header>
+              <div id="finance-month-settlements" class="dashboard-list"></div>
+            </article>
+          </div>
+        </div>
       </section>
       <section id="users-panel" class="module-placeholder" data-panel-section hidden>
         <div class="module-placeholder-card"><span class="module-icon">◎</span><p class="eyebrow">Administración</p><h2>Usuarios</h2><p>Gestión de administradores, editores y usuarios de solo lectura.</p></div>

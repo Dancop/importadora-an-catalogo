@@ -162,6 +162,7 @@ function ensureLoaded() {
 function renderAll() {
   renderSummary();
   renderMonthlyHistory();
+  renderMonthlyChart();
   renderMovements();
   renderProvider();
 }
@@ -232,6 +233,67 @@ function renderMonthlyHistory() {
         </span>
       </button>`;
   }).join('');
+
+  container.querySelectorAll('[data-finance-month]').forEach(button => {
+    button.addEventListener('click', () => {
+      selectedMonth = button.dataset.financeMonth;
+      const monthInput = $('#finance-month');
+      if (monthInput) monthInput.value = selectedMonth;
+      setView('movements');
+    });
+  });
+}
+
+
+function renderMonthlyChart() {
+  const container = $('#finance-monthly-chart');
+  if (!container) return;
+
+  const rows = monthlyHistory.slice(0, 6).reverse();
+  if (!rows.length) {
+    container.innerHTML = emptyState('Aún no hay datos suficientes para mostrar la evolución mensual.');
+    return;
+  }
+
+  const values = rows.flatMap(row => [
+    Number(row.ingresos) || 0,
+    Number(row.costo_proveedor_generado) || 0,
+    Number(row.ganancia_real) || 0
+  ]);
+  const maxValue = Math.max(...values, 1);
+
+  container.innerHTML = `
+    <div class="finance-chart-axis" aria-hidden="true">
+      <span>${money(maxValue)}</span>
+      <span>${money(maxValue / 2)}</span>
+      <span>Bs 0</span>
+    </div>
+    <div class="finance-chart-plot">
+      <div class="finance-chart-gridlines" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="finance-chart-months">
+        ${rows.map(row => {
+          const key = monthKeyFromDate(row.mes);
+          const income = Number(row.ingresos) || 0;
+          const cost = Number(row.costo_proveedor_generado) || 0;
+          const gain = Number(row.ganancia_real) || 0;
+          const month = formatMonthLabel(key).split(' ')[0].slice(0, 3);
+          const bar = (value, label, tone) => `
+            <span class="finance-chart-bar ${tone}" style="height:${Math.max(value > 0 ? 2 : 0, (value / maxValue) * 100)}%"
+              role="img" aria-label="${escapeHtml(label)}: ${escapeHtml(money(value))}"
+              title="${escapeHtml(label)}: ${escapeHtml(money(value))}"></span>`;
+          return `
+            <button class="finance-chart-month" type="button" data-finance-month="${escapeHtml(key)}"
+              aria-label="Ver detalle de ${escapeHtml(formatMonthLabel(key))}">
+              <span class="finance-chart-bar-group">
+                ${bar(income, 'Ingresos', 'income')}
+                ${bar(cost, 'Costo proveedor', 'cost')}
+                ${bar(gain, 'Ganancia', 'gain')}
+              </span>
+              <span class="finance-chart-month-label">${escapeHtml(month)}</span>
+            </button>`;
+        }).join('')}
+      </div>
+    </div>`;
 
   container.querySelectorAll('[data-finance-month]').forEach(button => {
     button.addEventListener('click', () => {

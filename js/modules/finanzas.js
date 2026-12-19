@@ -1,10 +1,10 @@
 /*
 ===========================================
 Importadora A&N
-Módulo: Finanzas, Reporte Mensual y Ganancias Históricas
-Descripción: Resumen histórico acumulado, evolución por mes,
-detalle mensual de ventas/ganancias, liquidaciones al proveedor
-y exportación en CSV/PDF.
+Módulo: Finanzas — experiencia mobile-first
+Fuente de verdad: ventas, detalle_ventas y liquidaciones_proveedor.
+Los agregados mensuales se consultan mediante RPC con paginación completa
+para movimientos; este módulo no escribe ni modifica datos financieros.
 ===========================================
 */
 
@@ -13,8 +13,12 @@ let loaded = false;
 let loadingPromise = null;
 let allSales = [];
 let allSettlements = [];
+let monthlyHistory = [];
 let historicalSummary = null;
 let selectedMonth = '';
+let activeView = 'overview';
+let searchTerm = '';
+let eventsBound = false;
 
 const $ = selector => document.querySelector(selector);
 
@@ -29,31 +33,67 @@ export function invalidateFinance() {
 }
 
 export function openFinance() {
-  const monthInput = $('#finance-month');
-  if (monthInput && !monthInput.value) monthInput.value = selectedMonth || currentMonthKey();
   ensureLoaded();
 }
 
 function bindEvents() {
-  $('#finance-month')?.addEventListener('change', event => {
-    selectedMonth = event.target.value || currentMonthKey();
-    renderMonthSection();
+  if (eventsBound) return;
+  eventsBound = true;
+
+  document.querySelectorAll('[data-finance-view]').forEach(button => {
+    button.addEventListener('click', () => setView(button.dataset.financeView));
   });
-  $('#finance-current-month')?.addEventListener('click', () => setSelectedMonth(currentMonthKey()));
-  $('#finance-prev-month')?.addEventListener('click', () => setSelectedMonth(shiftMonthKey(selectedMonth || currentMonthKey(), -1)));
+
   $('#finance-refresh')?.addEventListener('click', () => {
     loaded = false;
     ensureLoaded();
   });
+
+  $('#finance-month')?.addEventListener('change', event => {
+    selectedMonth = event.target.value || 'all';
+    renderMovements();
+  });
+
+  $('#finance-search')?.addEventListener('input', event => {
+    searchTerm = event.target.value.trim().toLocaleLowerCase('es-BO');
+    renderSalesList();
+  });
+
   $('#finance-export-csv')?.addEventListener('click', exportMonthlyCsv);
   $('#finance-export-pdf')?.addEventListener('click', exportMonthlyPdf);
+  $('#finance-detail-close')?.addEventListener('click', closeSaleDetail);
+  $('#finance-detail-modal')?.addEventListener('click', event => {
+    if (event.target.id === 'finance-detail-modal') closeSaleDetail();
+  });
 }
 
-function setSelectedMonth(monthKey) {
-  selectedMonth = monthKey;
-  const input = $('#finance-month');
-  if (input) input.value = monthKey;
-  renderMonthSection();
+function setView(view) {
+  activeView = view;
+  document.querySelectorAll('[data-finance-view]').forEach(button => {
+    const active = button.dataset.financeView === view;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-selected', String(active));
+  });
+  document.querySelectorAll('[data-finance-view-panel]').forEach(panel => {
+    panel.hidden = panel.dataset.financeViewPanel !== view;
+  });
+  if (view === 'movements') renderMovements();
+  if (view === 'provider') renderProvider();
+}
+
+async function fetchAllRows(buildQuery, pageSize = 500) {
+  const rows = [];
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await withTimeout(
+      buildQuery().range(offset, offset + pageSize - 1),
+      15000
+    );
+    if (error) throw error;
+    const page = data || [];
+    rows.push(...page);
+    if (page.length < pageSize) break;
+  }
+  return rows;
 }
 
 function ensureLoaded() {
@@ -70,47 +110,47 @@ function ensureLoaded() {
   }
 
   loadingPromise = Promise.all([
-    withTimeout(
-      context.db
-        .from('ventas')
-        .select('id,numero,fecha,cliente_nombre,metodo_pago,estado,total_venta,total_costo_proveedor,total_otros_gastos,total_ganancia')
-        .eq('estado', 'completada')
-        .order('fecha', { ascending: false })
-        .limit(2000),
-      15000
-    ),
-    withTimeout(
-      context.db
-        .from('liquidaciones_proveedor')
-        .select('id,fecha,monto,metodo_pago,referencia,observacion,estado')
-        .order('fecha', { ascending: false })
-        .limit(500),
-      15000
-    ),
-    withTimeout(
-      context.db.rpc('obtener_resumen_financiero', { p_desde: null, p_hasta: null }),
-      12000
-    )
-  ]).then(([salesResult, settlementsResult, summaryResult]) => {
-    if (salesResult.error) throw salesResult.error;
-    if (settlementsResult.error) throw settlementsResult.error;
+    fetchAllRows(() => context.db
+      .from('ventas')
+      .select('id,numero,fecha,cliente_nombre,cliente_telefono,metodo_pago,observacion,estado,total_venta,total_costo_proveedor,total_otros_gastos,total_ganancia')
+      .eq('estado', 'completada')
+      .order('fecha', { ascending: false })
+      .order('numero', { ascending: false })),
+    fetchAllRows(() => context.db
+      .from('liquidaciones_proveedor')
+      .select('id,fecha,monto,metodo_pago,referencia,observacion,comprobante_url,estado')
+      .order('fecha', { ascending: false })),
+    withTimeout(context.db.rpc('obtener_resumen_financiero', {
+      p_desde: null,
+      p_hasta: null
+    }), 12000),
+    withTimeout(context.db.rpc('obtener_historial_financiero_mensual'), 12000)
+  ]).then(([sales, settlements, summaryResult, monthlyResult]) => {
+    if (summaryResult.error) throw summaryResult.error;
+    if (monthlyResult.error) throw monthlyResult.error;
 
-    allSales = salesResult.data || [];
-    allSettlements = (settlementsResult.data || []).filter(item => item.estado !== 'anulada');
-    historicalSummary = summaryResult?.data?.[0] || null;
+    allSales = sales;
+    allSettlements = settlements.filter(item => item.estado === 'registrada');
+    historicalSummary = Array.isArray(summaryResult.data)
+      ? (summaryResult.data[0] || null)
+      : summaryResult.data;
+    monthlyHistory = monthlyResult.data || [];
 
-    if (!selectedMonth) selectedMonth = currentMonthKey();
-    const input = $('#finance-month');
-    if (input) input.value = selectedMonth;
+    const monthExists = monthlyHistory.some(item => monthKeyFromDate(item.mes) === selectedMonth);
+    if (!monthExists && selectedMonth !== 'all') selectedMonth = 'all';
+
+    const monthInput = $('#finance-month');
+    if (monthInput) monthInput.value = selectedMonth;
 
     loaded = true;
     if (status) status.hidden = true;
     renderAll();
   }).catch(error => {
     console.error('Error al cargar finanzas:', error);
+    loaded = false;
     if (status) {
       status.hidden = false;
-      status.textContent = 'No se pudo cargar el reporte financiero. Intenta actualizar.';
+      status.textContent = 'No se pudo cargar el reporte completo. No se mostrarán cifras parciales. Intenta actualizar.';
     }
   }).finally(() => {
     loadingPromise = null;
@@ -120,214 +160,297 @@ function ensureLoaded() {
 }
 
 function renderAll() {
-  renderHistoricalSummary();
+  renderSummary();
   renderMonthlyHistory();
-  renderMonthSection();
+  renderMovements();
+  renderProvider();
 }
 
-function renderHistoricalSummary() {
+function renderSummary() {
   const container = $('#finance-historical-cards');
   if (!container) return;
 
-  const totals = allSales.reduce((acc, sale) => {
-    acc.ventas += 1;
-    acc.ingresos += Number(sale.total_venta) || 0;
-    acc.proveedor += Number(sale.total_costo_proveedor) || 0;
-    acc.ganancia += Number(sale.total_ganancia) || 0;
-    return acc;
-  }, { ventas: 0, ingresos: 0, proveedor: 0, ganancia: 0 });
-
-  const totalLiquidado = allSettlements.reduce((sum, item) => sum + (Number(item.monto) || 0), 0);
-  const pendiente = historicalSummary?.saldo_pendiente_proveedor != null
-    ? Number(historicalSummary.saldo_pendiente_proveedor)
-    : Math.max(0, totals.proveedor - totalLiquidado);
-
-  const margin = totals.ingresos > 0 ? (totals.ganancia / totals.ingresos) * 100 : 0;
+  const summary = historicalSummary || {};
+  const income = Number(summary.ingresos) || 0;
+  const gain = Number(summary.ganancia_real) || 0;
+  const providerGenerated = Number(summary.costo_proveedor_generado) || 0;
+  const paid = Number(summary.pagado_proveedor) || 0;
+  const pending = Number(summary.saldo_pendiente_proveedor) || 0;
+  const salesCount = Number(summary.ventas_completadas) || 0;
+  const margin = income > 0 ? (gain / income) * 100 : 0;
 
   container.innerHTML = [
-    kpiCard('Ventas históricas', String(totals.ventas), `${money(totals.ingresos)} cobrados en total`),
-    kpiCard('A devolver al proveedor', money(totals.proveedor), `${money(totalLiquidado)} ya liquidados`, 'provider'),
-    kpiCard('Saldo pendiente proveedor', money(pendiente), 'Por entregar acumulado', pendiente > 0 ? 'warning' : ''),
-    kpiCard('Nuestra ganancia histórica', money(totals.ganancia), `Margen promedio ${margin.toFixed(1)}%`, 'positive')
+    kpiCard('Ingresos históricos', money(income), `${salesCount} ventas completadas`),
+    kpiCard('Nuestra ganancia', money(gain), `Margen histórico ${margin.toFixed(1)}%`, 'positive'),
+    kpiCard('Costo generado proveedor', money(providerGenerated), `${money(paid)} ya liquidado`, 'provider'),
+    kpiCard('Pendiente proveedor', money(pending), 'Saldo acumulado por entregar', pending > 0 ? 'warning' : '')
   ].join('');
-}
 
-function groupByMonth() {
-  const months = new Map();
-
-  const ensure = key => {
-    if (!months.has(key)) {
-      months.set(key, { key, count: 0, ingresos: 0, proveedor: 0, ganancia: 0, liquidado: 0 });
-    }
-    return months.get(key);
-  };
-
-  for (const sale of allSales) {
-    const key = monthKeyFromIso(sale.fecha);
-    if (!key) continue;
-    const entry = ensure(key);
-    entry.count += 1;
-    entry.ingresos += Number(sale.total_venta) || 0;
-    entry.proveedor += Number(sale.total_costo_proveedor) || 0;
-    entry.ganancia += Number(sale.total_ganancia) || 0;
+  const recent = $('#finance-recent-sales');
+  if (recent) {
+    recent.innerHTML = allSales.slice(0, 3).map(sale => compactSaleCard(sale, false)).join('')
+      || emptyState('Todavía no hay ventas completadas.');
   }
 
-  for (const item of allSettlements) {
-    const key = monthKeyFromIso(item.fecha);
-    if (!key) continue;
-    ensure(key).liquidado += Number(item.monto) || 0;
+  const latestPayment = $('#finance-last-settlement');
+  if (latestPayment) {
+    const item = allSettlements[0];
+    latestPayment.innerHTML = item
+      ? settlementCard(item)
+      : emptyState('Todavía no hay liquidaciones registradas al proveedor.');
   }
-
-  return [...months.values()].sort((a, b) => b.key.localeCompare(a.key));
 }
 
 function renderMonthlyHistory() {
   const container = $('#finance-monthly-history');
   if (!container) return;
 
-  const rows = groupByMonth();
-  if (!rows.length) {
-    container.innerHTML = '<div class="dashboard-empty">Todavía no hay ventas completadas registradas.</div>';
+  if (!monthlyHistory.length) {
+    container.innerHTML = emptyState('Todavía no hay movimientos financieros por mes.');
     return;
   }
 
-  container.innerHTML = `
-    <div class="finance-table-wrap">
-      <table class="finance-table">
-        <thead>
-          <tr>
-            <th>Mes</th>
-            <th>Ventas</th>
-            <th>Total vendido</th>
-            <th>A devolver (Proveedor)</th>
-            <th>Nuestra ganancia</th>
-            <th>Liquidado</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${rows.map(row => {
-            const active = row.key === selectedMonth;
-            const margin = row.ingresos > 0 ? (row.ganancia / row.ingresos) * 100 : 0;
-            return `<tr class="${active ? 'is-selected' : ''}" data-select-month="${escapeHtml(row.key)}" tabindex="0">
-              <td data-label="Mes"><strong>${escapeHtml(formatMonthLabel(row.key))}</strong></td>
-              <td data-label="Ventas">${row.count}</td>
-              <td data-label="Total vendido">${money(row.ingresos)}</td>
-              <td data-label="A devolver">${money(row.proveedor)}</td>
-              <td data-label="Nuestra ganancia" class="tone-positive"><strong>${money(row.ganancia)}</strong> <small>(${margin.toFixed(1)}%)</small></td>
-              <td data-label="Liquidado">${money(row.liquidado)}</td>
-            </tr>`;
-          }).join('')}
-        </tbody>
-      </table>
-    </div>`;
+  container.innerHTML = monthlyHistory.map(row => {
+    const key = monthKeyFromDate(row.mes);
+    const margin = Number(row.ingresos) > 0
+      ? (Number(row.ganancia_real) / Number(row.ingresos)) * 100
+      : 0;
+    return `
+      <button class="finance-month-card" type="button" data-finance-month="${escapeHtml(key)}">
+        <span class="finance-month-card-heading">
+          <strong>${escapeHtml(formatMonthLabel(key))}</strong>
+          <small>${Number(row.ventas_completadas) || 0} ventas <span aria-hidden="true">›</span></small>
+        </span>
+        <span class="finance-month-card-metrics">
+          <span><small>Vendido</small><strong>${money(row.ingresos)}</strong></span>
+          <span><small>Ganancia</small><strong class="tone-positive">${money(row.ganancia_real)}</strong></span>
+          <span><small>Proveedor</small><strong>${money(row.costo_proveedor_generado)}</strong></span>
+        </span>
+        <span class="finance-month-card-footer">
+          <span>Liquidado: ${money(row.liquidado)}</span>
+          <span>Margen: ${margin.toFixed(1)}%</span>
+        </span>
+      </button>`;
+  }).join('');
 
-  container.querySelectorAll('[data-select-month]').forEach(row => {
-    const select = () => setSelectedMonth(row.dataset.selectMonth);
-    row.addEventListener('click', select);
-    row.addEventListener('keydown', event => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        select();
-      }
+  container.querySelectorAll('[data-finance-month]').forEach(button => {
+    button.addEventListener('click', () => {
+      selectedMonth = button.dataset.financeMonth;
+      const monthInput = $('#finance-month');
+      if (monthInput) monthInput.value = selectedMonth;
+      setView('movements');
     });
   });
 }
 
-function getMonthData(monthKey) {
-  const sales = allSales.filter(sale => monthKeyFromIso(sale.fecha) === monthKey);
-  const settlements = allSettlements.filter(item => monthKeyFromIso(item.fecha) === monthKey);
-  const summary = sales.reduce((acc, sale) => {
-    acc.ingresos += Number(sale.total_venta) || 0;
-    acc.proveedor += Number(sale.total_costo_proveedor) || 0;
-    acc.ganancia += Number(sale.total_ganancia) || 0;
+function renderMovements() {
+  const monthInput = $('#finance-month');
+  if (!monthInput) return;
+
+  const currentValue = selectedMonth || 'all';
+  monthInput.innerHTML = [
+    '<option value="all">Todos los meses</option>',
+    ...monthlyHistory.map(row => {
+      const key = monthKeyFromDate(row.mes);
+      return `<option value="${escapeHtml(key)}">${escapeHtml(formatMonthLabel(key))}</option>`;
+    })
+  ].join('');
+  monthInput.value = currentValue;
+
+  const sales = getPeriodSales();
+  const settlements = getPeriodSettlements();
+  const totals = sales.reduce((acc, sale) => {
+    acc.income += Number(sale.total_venta) || 0;
+    acc.provider += Number(sale.total_costo_proveedor) || 0;
+    acc.gain += Number(sale.total_ganancia) || 0;
     return acc;
-  }, { ingresos: 0, proveedor: 0, ganancia: 0 });
-  const liquidado = settlements.reduce((sum, item) => sum + (Number(item.monto) || 0), 0);
-  return { sales, settlements, summary, liquidado };
-}
+  }, { income: 0, provider: 0, gain: 0 });
+  const paid = settlements.reduce((sum, item) => sum + (Number(item.monto) || 0), 0);
+  const count = sales.length;
+  const margin = totals.income > 0 ? (totals.gain / totals.income) * 100 : 0;
 
-function renderMonthSection() {
-  const monthKey = selectedMonth || currentMonthKey();
-  const title = $('#finance-month-title');
-  if (title) title.textContent = formatMonthLabel(monthKey);
+  const title = $('#finance-period-title');
+  if (title) title.textContent = selectedMonth === 'all'
+    ? 'Historial completo'
+    : formatMonthLabel(selectedMonth);
 
-  const { sales, settlements, summary, liquidado } = getMonthData(monthKey);
-  const margin = summary.ingresos > 0 ? (summary.ganancia / summary.ingresos) * 100 : 0;
-
-  const cards = $('#finance-month-cards');
+  const cards = $('#finance-period-cards');
   if (cards) {
     cards.innerHTML = [
-      kpiCard('Ventas del mes', String(sales.length), `${money(summary.ingresos)} cobrados`),
-      kpiCard('A devolver al proveedor', money(summary.proveedor), 'Costo proveedor del mes', 'provider'),
-      kpiCard('Nuestra ganancia del mes', money(summary.ganancia), `Margen ${margin.toFixed(1)}%`, 'positive'),
-      kpiCard('Liquidado en el mes', money(liquidado), `${settlements.length} ${settlements.length === 1 ? 'pago' : 'pagos'} registrados`)
+      kpiCard('Ventas', String(count), money(totals.income) + ' vendidos'),
+      kpiCard('Ganancia', money(totals.gain), `Margen ${margin.toFixed(1)}%`, 'positive'),
+      kpiCard('Costo proveedor', money(totals.provider), 'Generado por estas ventas', 'provider'),
+      kpiCard('Liquidado', money(paid), `${settlements.length} pagos registrados`)
     ].join('');
   }
 
-  const salesList = $('#finance-month-sales');
-  if (salesList) {
-    if (!sales.length) {
-      salesList.innerHTML = '<div class="dashboard-empty">No hay ventas completadas en este mes.</div>';
-    } else {
-      salesList.innerHTML = `
-        <div class="finance-table-wrap">
-          <table class="finance-table">
-            <thead>
-              <tr>
-                <th>Venta</th>
-                <th>Fecha</th>
-                <th>Cliente / Pago</th>
-                <th>Total</th>
-                <th>Proveedor</th>
-                <th>Nuestra ganancia</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${sales.map(sale => `<tr>
-                <td data-label="Venta"><strong>#${escapeHtml(sale.numero || '—')}</strong></td>
-                <td data-label="Fecha">${escapeHtml(formatDate(sale.fecha))}</td>
-                <td data-label="Cliente / Pago">${escapeHtml(sale.cliente_nombre || 'Cliente general')}${sale.metodo_pago ? ` <small>· ${escapeHtml(sale.metodo_pago)}</small>` : ''}</td>
-                <td data-label="Total">${money(sale.total_venta)}</td>
-                <td data-label="Proveedor" class="tone-provider">${money(sale.total_costo_proveedor)}</td>
-                <td data-label="Nuestra ganancia" class="tone-positive"><strong>${money(sale.total_ganancia)}</strong></td>
-              </tr>`).join('')}
-            </tbody>
-          </table>
-        </div>`;
-    }
+  renderSalesList();
+  const paymentList = $('#finance-period-settlements');
+  if (paymentList) {
+    paymentList.innerHTML = settlements.length
+      ? settlements.map(settlementCard).join('')
+      : emptyState('No hay liquidaciones registradas en este período.');
+  }
+}
+
+function getPeriodSales() {
+  return selectedMonth === 'all'
+    ? allSales
+    : allSales.filter(sale => monthKeyFromIso(sale.fecha) === selectedMonth);
+}
+
+function getPeriodSettlements() {
+  return selectedMonth === 'all'
+    ? allSettlements
+    : allSettlements.filter(item => monthKeyFromIso(item.fecha) === selectedMonth);
+}
+
+function renderSalesList() {
+  const container = $('#finance-sales-list');
+  if (!container) return;
+
+  const sales = getPeriodSales().filter(sale => {
+    if (!searchTerm) return true;
+    const searchable = [
+      sale.numero,
+      sale.cliente_nombre,
+      sale.cliente_telefono,
+      sale.metodo_pago,
+      formatDate(sale.fecha)
+    ].join(' ').toLocaleLowerCase('es-BO');
+    return searchable.includes(searchTerm);
+  });
+
+  container.innerHTML = sales.length
+    ? sales.map(sale => compactSaleCard(sale, true)).join('')
+    : emptyState(searchTerm ? 'No se encontraron ventas con esa búsqueda.' : 'No hay ventas en este período.');
+
+  container.querySelectorAll('[data-sale-detail]').forEach(button => {
+    button.addEventListener('click', () => showSaleDetail(button.dataset.saleDetail));
+  });
+}
+
+function compactSaleCard(sale, showDetailsButton = true) {
+  return `
+    <article class="finance-sale-card">
+      <div class="finance-sale-card-top">
+        <div><strong>Venta #${escapeHtml(sale.numero || '—')}</strong><small>${escapeHtml(formatDate(sale.fecha))}</small></div>
+        <strong class="finance-sale-total">${money(sale.total_venta)}</strong>
+      </div>
+      <div class="finance-sale-card-client">
+        <span>${escapeHtml(sale.cliente_nombre || 'Cliente general')}</span>
+        <small>${escapeHtml(sale.metodo_pago || 'Pago no especificado')}</small>
+      </div>
+      <div class="finance-sale-card-bottom">
+        <span>Proveedor: ${money(sale.total_costo_proveedor)}</span>
+        <strong>Ganancia: ${money(sale.total_ganancia)}</strong>
+      </div>
+      ${showDetailsButton ? `<button class="finance-detail-link" type="button" data-sale-detail="${escapeHtml(sale.id)}">Ver detalle de venta <span aria-hidden="true">›</span></button>` : ''}
+    </article>`;
+}
+
+function renderProvider() {
+  const cards = $('#finance-provider-cards');
+  const summary = historicalSummary || {};
+  if (cards) {
+    cards.innerHTML = [
+      kpiCard('Costo generado', money(summary.costo_proveedor_generado), 'Suma de ventas completadas', 'provider'),
+      kpiCard('Pagado al proveedor', money(summary.pagado_proveedor), 'Liquidaciones registradas'),
+      kpiCard('Saldo pendiente', money(summary.saldo_pendiente_proveedor), 'Generado menos liquidado', Number(summary.saldo_pendiente_proveedor) > 0 ? 'warning' : '')
+    ].join('');
   }
 
-  const settlementsList = $('#finance-month-settlements');
-  if (settlementsList) {
-    if (!settlements.length) {
-      settlementsList.innerHTML = '<div class="dashboard-empty">No hay liquidaciones al proveedor registradas en este mes.</div>';
-    } else {
-      settlementsList.innerHTML = settlements.map(item => `
-        <div class="finance-settlement-item">
-          <div>
-            <strong>${money(item.monto)}</strong>
-            <small>${escapeHtml(formatDate(item.fecha))}${item.metodo_pago ? ` · ${escapeHtml(item.metodo_pago)}` : ''}${item.referencia ? ` · Ref: ${escapeHtml(item.referencia)}` : ''}</small>
-            ${item.observacion ? `<p>${escapeHtml(item.observacion)}</p>` : ''}
-          </div>
-        </div>`).join('');
-    }
+  const list = $('#finance-provider-payments');
+  if (list) {
+    list.innerHTML = allSettlements.length
+      ? allSettlements.map(settlementCard).join('')
+      : emptyState('Aún no hay pagos registrados. Cuando registres una liquidación, aparecerá aquí.');
   }
+}
 
-  renderMonthlyHistory();
+function settlementCard(item) {
+  return `
+    <article class="finance-settlement-card">
+      <div class="finance-settlement-card-top">
+        <strong>${money(item.monto)}</strong>
+        <small>${escapeHtml(formatDate(item.fecha))}</small>
+      </div>
+      <p>${escapeHtml(item.metodo_pago || 'Método no especificado')}${item.referencia ? ` · Ref. ${escapeHtml(item.referencia)}` : ''}</p>
+      ${item.observacion ? `<small>${escapeHtml(item.observacion)}</small>` : ''}
+    </article>`;
+}
+
+async function showSaleDetail(saleId) {
+  const sale = allSales.find(item => item.id === saleId);
+  if (!sale) return;
+
+  const modal = $('#finance-detail-modal');
+  const title = $('#finance-detail-title');
+  const meta = $('#finance-detail-meta');
+  const items = $('#finance-detail-items');
+  const totals = $('#finance-detail-totals');
+  if (!modal || !items || !totals) return;
+
+  title.textContent = `Venta #${sale.numero || '—'}`;
+  meta.textContent = `${formatDate(sale.fecha)} · ${sale.cliente_nombre || 'Cliente general'}`;
+  items.innerHTML = '<p class="finance-loading-inline">Cargando productos…</p>';
+  totals.innerHTML = '';
+  modal.hidden = false;
+
+  try {
+    const { data, error } = await withTimeout(
+      context.db.from('detalle_ventas')
+        .select('producto_nombre,codigo_modelo,color_caja,cantidad,precio_venta_unitario,subtotal,costo_proveedor_total,ganancia_real')
+        .eq('venta_id', sale.id)
+        .order('creado_en', { ascending: true }),
+      12000
+    );
+    if (error) throw error;
+
+    items.innerHTML = (data || []).map(item => `
+      <div class="finance-detail-product">
+        <div><strong>${escapeHtml(item.producto_nombre)}</strong><small>${escapeHtml([item.codigo_modelo, item.color_caja].filter(Boolean).join(' · '))}</small></div>
+        <span>${Number(item.cantidad) || 0} × ${money(item.precio_venta_unitario)}</span>
+        <strong>${money(item.subtotal)}</strong>
+      </div>`).join('') || emptyState('No se encontraron productos asociados a esta venta.');
+
+    totals.innerHTML = `
+      <div><span>Total venta</span><strong>${money(sale.total_venta)}</strong></div>
+      <div><span>Costo proveedor</span><strong>${money(sale.total_costo_proveedor)}</strong></div>
+      <div><span>Nuestra ganancia</span><strong class="tone-positive">${money(sale.total_ganancia)}</strong></div>
+      ${sale.observacion ? `<p>${escapeHtml(sale.observacion)}</p>` : ''}`;
+  } catch (error) {
+    console.error('Error al consultar detalle de venta:', error);
+    items.innerHTML = emptyState('No se pudo cargar el detalle. Intenta nuevamente.');
+  }
+}
+
+function closeSaleDetail() {
+  const modal = $('#finance-detail-modal');
+  if (modal) modal.hidden = true;
 }
 
 function exportMonthlyCsv() {
-  const monthKey = selectedMonth || currentMonthKey();
-  const { sales, summary, liquidado } = getMonthData(monthKey);
+  const sales = getPeriodSales();
+  const settlements = getPeriodSettlements();
+  const periodLabel = selectedMonth === 'all' ? 'Historial completo' : formatMonthLabel(selectedMonth);
+  const totals = sales.reduce((acc, sale) => {
+    acc.income += Number(sale.total_venta) || 0;
+    acc.provider += Number(sale.total_costo_proveedor) || 0;
+    acc.gain += Number(sale.total_ganancia) || 0;
+    return acc;
+  }, { income: 0, provider: 0, gain: 0 });
+  const paid = settlements.reduce((sum, item) => sum + (Number(item.monto) || 0), 0);
+
   const rows = [
-    ['Reporte mensual', formatMonthLabel(monthKey)],
+    ['Reporte financiero', periodLabel],
     ['Ventas completadas', String(sales.length)],
-    ['Total vendido (Bs)', summary.ingresos.toFixed(2)],
-    ['A devolver al proveedor (Bs)', summary.proveedor.toFixed(2)],
-    ['Nuestra ganancia (Bs)', summary.ganancia.toFixed(2)],
-    ['Liquidado al proveedor en el mes (Bs)', liquidado.toFixed(2)],
+    ['Total vendido (Bs)', totals.income.toFixed(2)],
+    ['Costo proveedor generado (Bs)', totals.provider.toFixed(2)],
+    ['Nuestra ganancia (Bs)', totals.gain.toFixed(2)],
+    ['Liquidado al proveedor (Bs)', paid.toFixed(2)],
     [],
-    ['Numero', 'Fecha', 'Cliente', 'Metodo de pago', 'Total venta', 'Monto proveedor', 'Nuestra ganancia']
+    ['Número', 'Fecha', 'Cliente', 'Teléfono', 'Método de pago', 'Total venta', 'Costo proveedor', 'Ganancia']
   ];
 
   for (const sale of sales) {
@@ -335,6 +458,7 @@ function exportMonthlyCsv() {
       `#${sale.numero || ''}`,
       formatDate(sale.fecha),
       sale.cliente_nombre || 'Cliente general',
+      sale.cliente_telefono || '',
       sale.metodo_pago || '',
       Number(sale.total_venta || 0).toFixed(2),
       Number(sale.total_costo_proveedor || 0).toFixed(2),
@@ -342,111 +466,178 @@ function exportMonthlyCsv() {
     ]);
   }
 
+  rows.push([], ['LIQUIDACIONES AL PROVEEDOR'], ['Fecha', 'Monto', 'Método', 'Referencia', 'Observación']);
+  for (const item of settlements) {
+    rows.push([formatDate(item.fecha), Number(item.monto || 0).toFixed(2), item.metodo_pago || '', item.referencia || '', item.observacion || '']);
+  }
+
   const csv = rows.map(line => line.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
-  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `reporte-finanzas-${monthKey}.csv`;
-  link.click();
-  URL.revokeObjectURL(url);
+  downloadBlob(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' }), `finanzas-${selectedMonth === 'all' ? 'historial' : selectedMonth}.csv`);
 }
 
 function exportMonthlyPdf() {
-  const jspdf = window.jspdf?.jsPDF;
-  if (!jspdf) {
+  const JsPdf = window.jspdf?.jsPDF;
+  if (!JsPdf) {
     alert('No se pudo cargar el generador PDF en este navegador.');
     return;
   }
 
-  const monthKey = selectedMonth || currentMonthKey();
-  const { sales, summary, liquidado } = getMonthData(monthKey);
-  const doc = new jspdf({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const sales = getPeriodSales();
+  const settlements = getPeriodSettlements();
+  const periodLabel = selectedMonth === 'all' ? 'Historial completo' : formatMonthLabel(selectedMonth);
+  const totals = sales.reduce((acc, sale) => {
+    acc.income += Number(sale.total_venta) || 0;
+    acc.provider += Number(sale.total_costo_proveedor) || 0;
+    acc.gain += Number(sale.total_ganancia) || 0;
+    return acc;
+  }, { income: 0, provider: 0, gain: 0 });
+  const paid = settlements.reduce((sum, item) => sum + (Number(item.monto) || 0), 0);
+  const doc = new JsPdf({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
-  doc.text('Importadora A&N — Reporte Mensual', 14, 18);
-
+  doc.text('Importadora A&N — Reporte financiero', 14, 18);
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(11);
-  doc.text(`Periodo: ${formatMonthLabel(monthKey)}`, 14, 25);
-  doc.text(`Ventas completadas: ${sales.length}`, 14, 32);
-  doc.text(`Total vendido: ${money(summary.ingresos)}`, 14, 38);
-  doc.text(`A devolver al proveedor: ${money(summary.proveedor)}`, 14, 44);
-  doc.text(`Nuestra ganancia: ${money(summary.ganancia)}`, 14, 50);
-  doc.text(`Liquidado en el mes: ${money(liquidado)}`, 14, 56);
+  doc.setFontSize(10);
+  doc.text(`Período: ${periodLabel}`, 14, 26);
+  doc.text(`Ventas completadas: ${sales.length}`, 14, 33);
+  doc.text(`Total vendido: ${money(totals.income)}`, 14, 40);
+  doc.text(`Costo proveedor generado: ${money(totals.provider)}`, 14, 47);
+  doc.text(`Nuestra ganancia: ${money(totals.gain)}`, 14, 54);
+  doc.text(`Liquidado al proveedor: ${money(paid)}`, 14, 61);
 
-  let y = 66;
+  let y = 72;
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9);
   doc.text('Venta', 14, y);
-  doc.text('Fecha', 34, y);
-  doc.text('Cliente', 70, y);
-  doc.text('Total', 124, y);
-  doc.text('Proveedor', 150, y);
-  doc.text('Ganancia', 178, y);
-  y += 3;
-  doc.line(14, y, 196, y);
-  y += 5;
-
+  doc.text('Fecha', 38, y);
+  doc.text('Cliente', 68, y);
+  doc.text('Total', 130, y);
+  doc.text('Ganancia', 164, y);
+  y += 7;
   doc.setFont('helvetica', 'normal');
+
   for (const sale of sales) {
     if (y > 280) {
       doc.addPage();
       y = 18;
     }
     doc.text(`#${sale.numero || '—'}`, 14, y);
-    doc.text(formatDate(sale.fecha).slice(0, 16), 34, y);
-    doc.text(String(sale.cliente_nombre || 'Cliente general').slice(0, 26), 70, y);
-    doc.text(money(sale.total_venta), 124, y);
-    doc.text(money(sale.total_costo_proveedor), 150, y);
-    doc.text(money(sale.total_ganancia), 178, y);
+    doc.text(formatDate(sale.fecha).slice(0, 16), 38, y);
+    doc.text(String(sale.cliente_nombre || 'Cliente general').slice(0, 28), 68, y);
+    doc.text(money(sale.total_venta), 130, y);
+    doc.text(money(sale.total_ganancia), 164, y);
     y += 6;
   }
 
-  doc.save(`reporte-finanzas-${monthKey}.pdf`);
+  if (settlements.length) {
+    if (y > 260) {
+      doc.addPage();
+      y = 18;
+    }
+    y += 8;
+    doc.setFont('helvetica', 'bold');
+    doc.text('Liquidaciones al proveedor', 14, y);
+    y += 7;
+    doc.setFont('helvetica', 'normal');
+    for (const item of settlements) {
+      if (y > 280) {
+        doc.addPage();
+        y = 18;
+      }
+      doc.text(formatDate(item.fecha), 14, y);
+      doc.text(money(item.monto), 70, y);
+      doc.text(String(item.metodo_pago || '—').slice(0, 28), 110, y);
+      doc.text(String(item.referencia || '').slice(0, 30), 150, y);
+      y += 6;
+    }
+  }
+
+  doc.save(`finanzas-${selectedMonth === 'all' ? 'historial' : selectedMonth}.pdf`);
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
 function kpiCard(label, value, helper, tone = '') {
   return `<article class="dashboard-card ${tone}"><small>${escapeHtml(label)}</small><strong>${escapeHtml(value)}</strong><span>${escapeHtml(helper)}</span></article>`;
 }
 
+function emptyState(message) {
+  return `<div class="finance-empty-state">${escapeHtml(message)}</div>`;
+}
+
 function currentMonthKey() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/La_Paz',
+    year: 'numeric',
+    month: '2-digit'
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return `${values.year}-${values.month}`;
 }
 
-function shiftMonthKey(monthKey, delta) {
-  const [year, month] = monthKey.split('-').map(Number);
-  const date = new Date(year, (month || 1) - 1 + delta, 1);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-}
-
-function monthKeyFromIso(iso) {
-  if (!iso) return '';
-  const date = new Date(iso);
+function monthKeyFromIso(value) {
+  if (!value) return '';
+  const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/La_Paz',
+    year: 'numeric',
+    month: '2-digit'
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return `${values.year}-${values.month}`;
+}
+
+function monthKeyFromDate(value) {
+  if (!value) return '';
+  return String(value).slice(0, 7);
 }
 
 function formatMonthLabel(monthKey) {
   const [year, month] = monthKey.split('-').map(Number);
-  const date = new Date(year, (month || 1) - 1, 1);
-  const label = new Intl.DateTimeFormat('es-BO', { month: 'long', year: 'numeric' }).format(date);
+  const date = new Date(Date.UTC(year, (month || 1) - 1, 1, 12));
+  const label = new Intl.DateTimeFormat('es-BO', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'America/La_Paz'
+  }).format(date);
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
 function money(value) {
-  return `Bs ${new Intl.NumberFormat('es-BO', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(Number(value) || 0)}`;
+  return `Bs ${new Intl.NumberFormat('es-BO', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2
+  }).format(Number(value) || 0)}`;
 }
 
 function formatDate(value) {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? 'Fecha no disponible' : new Intl.DateTimeFormat('es-BO', { day: '2-digit', month: 'short', year: 'numeric' }).format(date);
+  return Number.isNaN(date.getTime())
+    ? 'Fecha no disponible'
+    : new Intl.DateTimeFormat('es-BO', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'America/La_Paz'
+    }).format(date);
 }
 
 function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>'"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[c]));
+  return String(value ?? '').replace(/[&<>'"]/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    "'": '&#39;',
+    '"': '&quot;'
+  }[character]));
 }
 
 function withTimeout(promise, milliseconds) {

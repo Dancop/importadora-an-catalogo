@@ -1129,3 +1129,33 @@ body.product-modal-open { overflow:hidden; }
   .finance-detail-product { grid-template-columns:minmax(0,1fr) auto; }
   .finance-detail-product > strong { grid-column:2; }
 }
+
+
+/* Gráfico mensual de finanzas */
+.finance-chart-section { margin-top:20px; }
+.finance-chart-legend { display:flex; flex-wrap:wrap; gap:14px; margin:4px 0 16px; color:var(--muted); font-size:.76rem; }
+.finance-chart-legend span { display:inline-flex; align-items:center; gap:6px; }
+.finance-chart-legend i { display:inline-block; width:9px; height:9px; border-radius:3px; }
+.finance-chart-legend i.income,.finance-chart-bar.income { background:#2C87BF; }
+.finance-chart-legend i.cost,.finance-chart-bar.cost { background:#D6A65B; }
+.finance-chart-legend i.gain,.finance-chart-bar.gain { background:#29966B; }
+.finance-monthly-chart { display:grid; grid-template-columns:66px minmax(0,1fr); gap:10px; min-height:190px; }
+.finance-chart-axis { display:flex; flex-direction:column; justify-content:space-between; align-items:flex-end; padding:0 0 24px; color:var(--muted); font-size:.66rem; white-space:nowrap; }
+.finance-chart-plot { position:relative; min-width:0; min-height:190px; padding-bottom:24px; }
+.finance-chart-gridlines { position:absolute; inset:0 0 24px; display:flex; flex-direction:column; justify-content:space-between; pointer-events:none; }
+.finance-chart-gridlines i { display:block; width:100%; border-top:1px dashed var(--line); }
+.finance-chart-months { position:relative; z-index:1; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:4px; height:100%; min-height:166px; }
+.finance-chart-month { display:flex; min-width:0; height:100%; flex-direction:column; align-items:center; justify-content:flex-end; gap:7px; padding:0 1px; border:0; background:transparent; color:var(--muted); cursor:pointer; }
+.finance-chart-bar-group { display:flex; align-items:flex-end; justify-content:center; gap:3px; width:100%; height:calc(100% - 24px); min-height:1px; }
+.finance-chart-bar { display:block; width:min(24%,13px); min-width:4px; max-width:13px; border-radius:4px 4px 0 0; transition:height .2s ease,opacity .15s ease; }
+.finance-chart-month:hover .finance-chart-bar { opacity:.78; }
+.finance-chart-month:focus-visible { outline:2px solid var(--blue); outline-offset:3px; border-radius:6px; }
+.finance-chart-month-label { display:block; height:17px; font-size:.7rem; text-transform:capitalize; }
+@media(max-width:480px) {
+  .finance-monthly-chart { grid-template-columns:54px minmax(0,1fr); gap:6px; }
+  .finance-chart-axis { font-size:.6rem; }
+  .finance-chart-months { gap:1px; }
+  .finance-chart-bar-group { gap:2px; }
+  .finance-chart-bar { width:25%; min-width:3px; }
+  .finance-chart-month-label { font-size:.65rem; }
+}

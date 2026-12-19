@@ -209,12 +209,12 @@ function renderMonthlyHistory() {
             const active = row.key === selectedMonth;
             const margin = row.ingresos > 0 ? (row.ganancia / row.ingresos) * 100 : 0;
             return `<tr class="${active ? 'is-selected' : ''}" data-select-month="${escapeHtml(row.key)}" tabindex="0">
-              <td><strong>${escapeHtml(formatMonthLabel(row.key))}</strong></td>
-              <td>${row.count}</td>
-              <td>${money(row.ingresos)}</td>
-              <td class="tone-provider">${money(row.proveedor)}</td>
-              <td class="tone-positive"><strong>${money(row.ganancia)}</strong> <small>(${margin.toFixed(1)}%)</small></td>
-              <td>${money(row.liquidado)}</td>
+              <td data-label="Mes"><strong>${escapeHtml(formatMonthLabel(row.key))}</strong></td>
+              <td data-label="Ventas">${row.count}</td>
+              <td data-label="Total vendido">${money(row.ingresos)}</td>
+              <td data-label="A devolver">${money(row.proveedor)}</td>
+              <td data-label="Nuestra ganancia" class="tone-positive"><strong>${money(row.ganancia)}</strong> <small>(${margin.toFixed(1)}%)</small></td>
+              <td data-label="Liquidado">${money(row.liquidado)}</td>
             </tr>`;
           }).join('')}
         </tbody>
@@ -284,12 +284,12 @@ function renderMonthSection() {
             </thead>
             <tbody>
               ${sales.map(sale => `<tr>
-                <td><strong>#${escapeHtml(sale.numero || '—')}</strong></td>
-                <td>${escapeHtml(formatDate(sale.fecha))}</td>
-                <td>${escapeHtml(sale.cliente_nombre || 'Cliente general')}${sale.metodo_pago ? ` <small>· ${escapeHtml(sale.metodo_pago)}</small>` : ''}</td>
-                <td>${money(sale.total_venta)}</td>
-                <td class="tone-provider">${money(sale.total_costo_proveedor)}</td>
-                <td class="tone-positive"><strong>${money(sale.total_ganancia)}</strong></td>
+                <td data-label="Venta"><strong>#${escapeHtml(sale.numero || '—')}</strong></td>
+                <td data-label="Fecha">${escapeHtml(formatDate(sale.fecha))}</td>
+                <td data-label="Cliente / Pago">${escapeHtml(sale.cliente_nombre || 'Cliente general')}${sale.metodo_pago ? ` <small>· ${escapeHtml(sale.metodo_pago)}</small>` : ''}</td>
+                <td data-label="Total">${money(sale.total_venta)}</td>
+                <td data-label="Proveedor" class="tone-provider">${money(sale.total_costo_proveedor)}</td>
+                <td data-label="Nuestra ganancia" class="tone-positive"><strong>${money(sale.total_ganancia)}</strong></td>
               </tr>`).join('')}
             </tbody>
           </table>

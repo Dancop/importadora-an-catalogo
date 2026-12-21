@@ -11,6 +11,8 @@ e historial separado de operaciones, con fecha de venta editable.
 ===========================================
 */
 
+import { formatSaleDate, formatRegistrationTimestamp } from './sale-date-format.js';
+
 let context;
 let loaded = false;
 let loadingPromise = null;
@@ -374,23 +376,6 @@ function saleDateToIso(value) {
   return date.toISOString();
 }
 
-function formatSaleDate(value) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? 'Fecha no disponible' : new Intl.DateTimeFormat('es-BO', { dateStyle: 'medium', timeZone: 'America/La_Paz' }).format(date);
-}
-
-function formatRegistrationTimestamp(saleDate, createdAt) {
-  const date = new Date(createdAt);
-  if (Number.isNaN(date.getTime())) return 'Hora no disponible';
-  const time = new Intl.DateTimeFormat('es-BO', { timeStyle: 'short', timeZone: 'America/La_Paz' }).format(date);
-  const dateKey = value => {
-    const parsed = new Date(value);
-    return Number.isNaN(parsed.getTime()) ? null : new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'America/La_Paz' }).format(parsed);
-  };
-  if (dateKey(saleDate) === dateKey(createdAt)) return time;
-  const registeredDateTime = new Intl.DateTimeFormat('es-BO', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'America/La_Paz' }).format(date);
-  return `Registrada ${registeredDateTime}`;
-}
 function friendlyError(error) {
   const message = error?.message || 'No se pudo registrar la venta.';
   if (/stock insuficiente/i.test(message)) return message;

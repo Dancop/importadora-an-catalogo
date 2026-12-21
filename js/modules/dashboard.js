@@ -9,7 +9,7 @@ Descripción: Resumen financiero, productos más
 vendidos y actividad reciente del panel.
 ===========================================
 */
-import { formatSaleDate, formatRegistrationTimestamp } from './sale-date-format.js';
+import { formatSaleDate, formatRegistrationTimestamp } from './sale-date-format.js?v=20261221-sales-date-unified-1';
 
 let context = null;
 let refreshSequence = 0;

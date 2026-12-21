@@ -13,7 +13,7 @@ import { db } from './supabase-client.js';
 import { WHATSAPP } from './config.js';
 import { initializeDashboard, refreshDashboard } from './modules/dashboard.js';
 import { initializeSales, openSales } from './modules/ventas.js';
-import { initializeFinance, openFinance, invalidateFinance } from './modules/finanzas.js';
+import { initializeFinance, openFinance, invalidateFinance } from './modules/finanzas.js?v=20261221-finanzas-chart-1';
 import { initializeCatalogPdf } from './catalog-pdf.js';
 const adminView = document.querySelector('#admin-view');
 let currentRole = null;

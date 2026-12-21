@@ -8,6 +8,8 @@ y exportación en CSV/PDF.
 ===========================================
 */
 
+import { formatSaleDate, formatRegistrationTimestamp } from './sale-date-format.js';
+
 let context = null;
 let loaded = false;
 let loadingPromise = null;
@@ -92,7 +94,7 @@ function ensureLoaded() {
     withTimeout(
       context.db
         .from('ventas')
-        .select('id,numero,fecha,cliente_nombre,metodo_pago,estado,total_venta,total_costo_proveedor,total_otros_gastos,total_ganancia')
+        .select('id,numero,fecha,creado_en,cliente_nombre,metodo_pago,estado,total_venta,total_costo_proveedor,total_otros_gastos,total_ganancia')
         .eq('estado', 'completada')
         .order('fecha', { ascending: false })
         .limit(2000),
@@ -365,7 +367,7 @@ function renderMonthSection() {
             <tbody>
               ${sales.map(sale => `<tr>
                 <td data-label="Venta"><strong>#${escapeHtml(sale.numero || '—')}</strong></td>
-                <td data-label="Fecha">${escapeHtml(formatDate(sale.fecha))}</td>
+                <td data-label="Fecha">${escapeHtml(formatSaleDate(sale.fecha))} · ${escapeHtml(formatRegistrationTimestamp(sale.fecha, sale.creado_en))}</td>
                 <td data-label="Cliente / Pago">${escapeHtml(sale.cliente_nombre || 'Cliente general')}${sale.metodo_pago ? ` <small>· ${escapeHtml(sale.metodo_pago)}</small>` : ''}</td>
                 <td data-label="Total">${money(sale.total_venta)}</td>
                 <td data-label="Proveedor" class="tone-provider">${money(sale.total_costo_proveedor)}</td>

@@ -457,7 +457,8 @@ function openProduct(code, initialVariantIndex = null) {
     }, {passive:true});
 
     if (selected) {
-      const whatsappText = `Hola, quisiera consultar por ${displayName}, presentación ${selectedLabel}${selected.sku ? ` (${selected.sku})` : ''}.`;
+      const directUrl = presentationUrl(product, selected, selectedIndex);
+      const whatsappText = `Hola, quisiera consultar por ${displayName}, presentación ${selectedLabel}${selected.sku ? ` (${selected.sku})` : ''}.\n\nVer producto y presentación: ${directUrl}`;
       content.querySelector('[data-variant-whatsapp]').href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(whatsappText)}`;
       content.querySelector('#share-product')?.addEventListener('click', () => shareProduct({ ...product, nombre: displayName }, selected, activeItem.url, presentationUrl(product, selected, selectedIndex)));
     }

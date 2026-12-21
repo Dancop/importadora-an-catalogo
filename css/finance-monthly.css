@@ -39,7 +39,7 @@
 .finance-disclosure>#finance-month-cards,.finance-disclosure>#finance-historical-cards{padding:15px 16px}
 .finance-disclosure .finance-detail-grid{padding:0 16px 16px}.finance-export-actions{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 16px}
 .finance-history-heading{margin:16px 16px 8px}.finance-disclosure #finance-monthly-history{padding:0 16px 16px}
-.finance-monthly-first .finance-table-wrap{overflow-x:auto}.finance-monthly-first .finance-table{min-width:640px}
+/* Las tablas usan el formato responsive definido en styles.css; no imponer ancho mínimo en móvil. */
 @media(max-width:760px){
  .finance-page-heading{align-items:flex-start}.finance-month-focus{align-items:stretch;flex-direction:column;padding:17px}
  .finance-month-navigation{display:grid;grid-template-columns:42px minmax(0,1fr) 42px;align-items:end}

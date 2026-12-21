@@ -727,13 +727,16 @@
 
 /* Skeleton shimmer para fotografías del catálogo público */
 .catalog-home .shimmer-loading { position:relative; isolation:isolate; overflow:hidden; }
+.catalog-home .image-failed { position:relative; }
 .catalog-home .shimmer-loading::after {
   content:""; position:absolute; inset:0; z-index:2; pointer-events:none;
   background:linear-gradient(105deg, transparent 25%, rgba(255,255,255,.72) 45%, rgba(255,255,255,.25) 55%, transparent 72%);
   transform:translateX(-100%); animation:catalog-shimmer 1.35s ease-in-out infinite;
 }
 @keyframes catalog-shimmer { to { transform:translateX(100%); } }
-.catalog-home .image-failed::before {
+.catalog-home .product-image.image-failed::before,
+.catalog-home .gallery-stage.image-failed::before,
+.catalog-home .category-photo.image-failed::before {
   content:"Fotografía no disponible"; position:absolute; inset:0; z-index:3;
   display:grid; place-items:center; padding:12px; color:var(--muted);
   background:var(--packshot); font-size:12px; text-align:center;

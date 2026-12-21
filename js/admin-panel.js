@@ -11,9 +11,9 @@ rentabilidad y conexión con el dashboard.
 */
 import { db } from './supabase-client.js';
 import { WHATSAPP } from './config.js';
-import { initializeDashboard, refreshDashboard } from './modules/dashboard.js';
-import { initializeSales, openSales } from './modules/ventas.js';
-import { initializeFinance, openFinance, invalidateFinance } from './modules/finanzas.js?v=20261221-finanzas-monthly-2';
+import { initializeDashboard, refreshDashboard } from './modules/dashboard.js?v=20261221-sales-date-unified-1';
+import { initializeSales, openSales } from './modules/ventas.js?v=20261221-sales-date-unified-1';
+import { initializeFinance, openFinance, invalidateFinance } from './modules/finanzas.js?v=20261221-sales-date-unified-1';
 import { initializeCatalogPdf } from './catalog-pdf.js';
 const adminView = document.querySelector('#admin-view');
 let currentRole = null;

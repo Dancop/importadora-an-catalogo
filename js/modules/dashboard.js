@@ -40,7 +40,7 @@ export async function refreshDashboard() {
       withTimeout(context.db.rpc('obtener_resumen_financiero', { p_desde:start.toISOString(), p_hasta:end.toISOString() }), 10000),
       withTimeout(context.db.rpc('obtener_resumen_financiero', { p_desde:null, p_hasta:null }), 10000),
       withTimeout(context.db.from('detalle_ventas').select('sku, producto_nombre, cantidad, ventas!inner(estado)').eq('ventas.estado', 'completada').limit(500), 10000),
-      withTimeout(context.db.from('ventas').select('id, numero, fecha, total_venta, total_ganancia, estado').order('fecha', { ascending:false }).limit(5), 10000)
+      withTimeout(context.db.from('ventas').select('id, numero, fecha, creado_en, total_venta, total_ganancia, estado').order('creado_en', { ascending:false }).limit(5), 10000)
     ]);
     if (sequence !== refreshSequence) return;
 
@@ -96,14 +96,14 @@ function renderRecentSales(container, result) {
   } else if (!result.data?.length) {
     container.innerHTML = empty('Todavía no hay ventas registradas.');
   } else {
-    container.innerHTML = result.data.map(sale => `<div class="dashboard-list-item"><span class="sale-number">#${sale.numero || '—'}</span><span><strong>${money(sale.total_venta)}</strong><small>${formatDate(sale.fecha)} · ${escapeHtml(sale.estado)}</small></span><b>${money(sale.total_ganancia)}</b></div>`).join('');
+    container.innerHTML = result.data.map(sale => `<div class="dashboard-list-item"><span class="sale-number">#${sale.numero || '—'}</span><span><strong>${money(sale.total_venta)}</strong><small>${formatTimestamp(sale.creado_en)} · ${escapeHtml(sale.estado)}</small></span><b>${money(sale.total_ganancia)}</b></div>`).join('');
   }
 }
 
 function settledValue(result) { return result?.status === 'fulfilled' ? result.value : null; }
 function card(label, value, helper, tone='') { return `<article class="dashboard-card ${tone}"><small>${label}</small><strong>${value}</strong><span>${helper}</span></article>`; }
 function money(value) { return `Bs ${new Intl.NumberFormat('es-BO',{minimumFractionDigits:0,maximumFractionDigits:2}).format(Number(value)||0)}`; }
-function formatDate(value) { const date = new Date(value); return Number.isNaN(date.getTime()) ? 'Fecha no disponible' : new Intl.DateTimeFormat('es-BO',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}).format(date); }
+function formatTimestamp(value) { const date = new Date(value); return Number.isNaN(date.getTime()) ? 'Hora no disponible' : new Intl.DateTimeFormat('es-BO',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'America/La_Paz'}).format(date); }
 function empty(message) { return `<div class="dashboard-empty">${escapeHtml(message)}</div>`; }
 function escapeHtml(value) { return String(value ?? '').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
 

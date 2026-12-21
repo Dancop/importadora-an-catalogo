@@ -381,15 +381,15 @@ function formatSaleDate(value) {
 
 function formatRegistrationTimestamp(saleDate, createdAt) {
   const date = new Date(createdAt);
-  if (Number.isNaN(date.getTime())) return 'Registro sin hora disponible';
+  if (Number.isNaN(date.getTime())) return 'Hora no disponible';
   const time = new Intl.DateTimeFormat('es-BO', { timeStyle: 'short', timeZone: 'America/La_Paz' }).format(date);
   const dateKey = value => {
     const parsed = new Date(value);
     return Number.isNaN(parsed.getTime()) ? null : new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'America/La_Paz' }).format(parsed);
   };
-  if (dateKey(saleDate) === dateKey(createdAt)) return `Registrada a las ${time}`;
+  if (dateKey(saleDate) === dateKey(createdAt)) return time;
   const registeredDateTime = new Intl.DateTimeFormat('es-BO', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'America/La_Paz' }).format(date);
-  return `Registrada: ${registeredDateTime}`;
+  return `Registrada ${registeredDateTime}`;
 }
 function friendlyError(error) {
   const message = error?.message || 'No se pudo registrar la venta.';

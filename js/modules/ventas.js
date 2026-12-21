@@ -388,7 +388,7 @@ function formatRegistrationTimestamp(saleDate, createdAt) {
     return Number.isNaN(parsed.getTime()) ? null : new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'America/La_Paz' }).format(parsed);
   };
   if (dateKey(saleDate) === dateKey(createdAt)) return `Registrada a las ${time}`;
-  const registeredDateTime = new Intl.DateTimeFormat('es-BO', { day: '2-digit', month: 'short', year: 'numeric', timeStyle: 'short', timeZone: 'America/La_Paz' }).format(date);
+  const registeredDateTime = new Intl.DateTimeFormat('es-BO', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'America/La_Paz' }).format(date);
   return `Registrada: ${registeredDateTime}`;
 }
 function friendlyError(error) {

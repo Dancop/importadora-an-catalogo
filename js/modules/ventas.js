@@ -11,7 +11,7 @@ e historial separado de operaciones, con fecha de venta editable.
 ===========================================
 */
 
-import { formatSaleDate, formatRegistrationTimestamp } from './sale-date-format.js';
+import { formatSaleDate, formatRegistrationTimestamp } from './sale-date-format.js?v=20261221-sales-date-unified-1';
 
 let context;
 let loaded = false;

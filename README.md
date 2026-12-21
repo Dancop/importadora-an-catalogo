@@ -16,7 +16,7 @@ Sistema web para catálogo, productos, inventario, ventas, finanzas, usuarios y 
 
 ### Mejoras UX pendientes
 
-- [ ] **Indicadores skeleton con efecto shimmer para la carga de imágenes.** Mientras cada imagen del catálogo y de sus galerías se descarga, mostrar un contenedor provisional con un brillo suave en movimiento; sustituirlo por la fotografía cuando esté lista y conservar un respaldo visual si falla. Priorizar móvil, evitar saltos de diseño y respetar `prefers-reduced-motion`. No requiere cambios de base de datos; revisar los componentes de imagen y sus estados de carga antes de implementarlo.
+- [x] **Indicadores skeleton con efecto shimmer para la carga de imágenes.** Implementado en tarjetas del catálogo, fotografías de categorías y galería/miniaturas de presentaciones. Se conserva la carga diferida (`loading="lazy"`), se muestra un respaldo si una imagen falla y se respeta `prefers-reduced-motion`. No requiere cambios de base de datos.
 
 ## Novedades de v0.9.6
 - Nuevo campo "Nombre del modelo (aparece en la portada del catálogo)" en el panel administrativo, dentro de **2. Datos del producto**.

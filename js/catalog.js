@@ -23,6 +23,27 @@ function applyBrand() {
 const money = value => value == null ? 'Consultar precio' : `Bs ${Number(value).toLocaleString('es-BO', { maximumFractionDigits: 2 })}`;
 const escapeHtml = value => String(value ?? '').replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
 
+function wireShimmerImages(root = document) {
+  root.querySelectorAll('img[data-shimmer]').forEach(img => {
+    if (img.dataset.shimmerSrc === img.src) return;
+    img.dataset.shimmerSrc = img.src;
+    const container = img.parentElement;
+    const finish = failed => {
+      container?.classList.remove('shimmer-loading');
+      if (failed) container?.classList.add('image-failed');
+      else container?.classList.remove('image-failed');
+    };
+    container?.classList.remove('image-failed');
+    if (img.complete) {
+      finish(img.naturalWidth === 0);
+      return;
+    }
+    container?.classList.add('shimmer-loading');
+    img.addEventListener('load', () => finish(false), { once: true });
+    img.addEventListener('error', () => finish(true), { once: true });
+  });
+}
+
 function parseImages(value) {
   if (Array.isArray(value)) return value.filter(Boolean);
   if (typeof value === 'string') {
@@ -92,7 +113,7 @@ function productCover(product) {
 
 function cover(product) {
   const image = productCover(product);
-  return image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(productDisplayName(product))}" loading="lazy">` : `<div class="image-placeholder"><img src="${escapeHtml(brandLogo)}" alt=""><span>Fotografía próximamente</span></div>`;
+  return image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(productDisplayName(product))}" loading="lazy" decoding="async" data-shimmer>` : `<div class="image-placeholder"><img src="${escapeHtml(brandLogo)}" alt=""><span>Fotografía próximamente</span></div>`;
 }
 
 function cardTitle(product) {
@@ -136,6 +157,7 @@ function render(filter = currentFilter) {
   currentFilter = filter;
   const visible = filter === 'Todos' ? groups : groups.filter(p => p.categoria === filter);
   grid.innerHTML = visible.map(card).join('');
+  wireShimmerImages(grid);
   grid.querySelectorAll('.text-button').forEach(button => button.addEventListener('click', () => openProduct(button.closest('[data-code]').dataset.code)));
   const result = document.querySelector('#catalog-result');
   if (result) result.textContent = visible.length ? `${visible.length} ${visible.length === 1 ? 'set' : 'sets'}${filter === 'Mujer' ? ' para ella' : filter === 'Hombre' ? ' para él' : ''}` : 'No hay sets disponibles en esta categoría por el momento.';
@@ -167,6 +189,7 @@ function renderCategoryPhotos() {
       container.replaceChildren(Object.assign(document.createElement('span'), { textContent: category === 'Mujer' ? 'Sets para ella' : 'Sets para él' }));
     }, { once: true });
     container.replaceChildren(img);
+    wireShimmerImages(container);
   });
 }
 
@@ -240,7 +263,7 @@ function presentationCards(product, selectedIndex) {
     const hex = validHexColor(variant.color_exterior_hex);
     const swatch = hex ? `<span class="presentation-swatch" style="--swatch:${escapeHtml(hex)}" aria-hidden="true"></span>` : '';
     return `<button type="button" class="presentation-card${variantIndex === selectedIndex ? ' active' : ''}" data-variant-index="${variantIndex}" aria-pressed="${variantIndex === selectedIndex}">
-      <img src="${escapeHtml(thumb)}" alt="">
+      <img src="${escapeHtml(thumb)}" alt="" loading="lazy" decoding="async" data-shimmer>
       <span class="presentation-card-copy"><strong>${swatch}${escapeHtml(label)}</strong><small>${images.length > 1 ? `${images.length} fotos` : '1 foto'}</small></span>
       <span class="presentation-selected" aria-hidden="true">✓</span>
     </button>`;
@@ -279,13 +302,13 @@ function galleryMarkup(items, activeVisualIndex, productName, isCover, hasPresen
   const arrowsDisabled = !hasPresentationNavigation && imageCount < 2;
   return `<div class="gallery-stage">
     <button class="gallery-arrow gallery-prev" type="button" aria-label="Anterior" ${arrowsDisabled ? 'disabled' : ''}>‹</button>
-    <img class="gallery-main-image" src="${escapeHtml(active.url)}" alt="${escapeHtml(productName)}">
+    <img class="gallery-main-image" src="${escapeHtml(active.url)}" alt="${escapeHtml(productName)}" decoding="async" data-shimmer>
     <button class="gallery-arrow gallery-next" type="button" aria-label="Siguiente" ${arrowsDisabled ? 'disabled' : ''}>›</button>
     <span class="gallery-image-counter"><span data-gallery-current>${activeVisualIndex + 1}</span>/${imageCount}</span>
     ${isCover ? '<span class="gallery-mode-label">Portada del producto</span>' : ''}
   </div>
   <div class="visual-selector" aria-label="Fotografías de la presentación seleccionada">
-    ${items.map((item,index) => `<button type="button" class="visual-thumb${index===activeVisualIndex?' active':''}" data-visual-index="${index}" aria-pressed="${index===activeVisualIndex}"><img src="${escapeHtml(item.url)}" alt=""><span>${index + 1}</span></button>`).join('')}
+    ${items.map((item,index) => `<button type="button" class="visual-thumb${index===activeVisualIndex?' active':''}" data-visual-index="${index}" aria-pressed="${index===activeVisualIndex}"><img src="${escapeHtml(item.url)}" alt="" loading="lazy" decoding="async" data-shimmer><span>${index + 1}</span></button>`).join('')}
   </div>`;
 }
 
@@ -339,12 +362,13 @@ function openProduct(code, initialVariantIndex = null) {
         </section>
         <div class="dialog-actions">${actionButtons}</div>
       </div>`;
+    wireShimmerImages(content);
 
     const chooseVisual = index => {
       if (index < 0 || index >= items.length) return;
       activeVisualIndex = index;
       const image = content.querySelector('.gallery-main-image');
-      if (image) image.src = items[index].url;
+      if (image) { image.src = items[index].url; wireShimmerImages(content); }
       content.querySelectorAll('[data-visual-index]').forEach(button => {
         const active = Number(button.dataset.visualIndex) === index;
         button.classList.toggle('active', active);

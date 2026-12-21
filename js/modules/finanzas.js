@@ -57,6 +57,12 @@ function bindEvents() {
     loaded = false;
     ensureLoaded();
   });
+  $('#finance-show-month-sales')?.addEventListener('click', event => {
+    event.preventDefault();
+    const details = event.currentTarget.closest('#finance-panel')?.querySelector('.finance-disclosure');
+    if (details) details.open = true;
+    $('#finance-month-sales')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
   $('#finance-export-csv')?.addEventListener('click', exportMonthlyCsv);
   $('#finance-export-pdf')?.addEventListener('click', exportMonthlyPdf);
 }
@@ -203,7 +209,12 @@ function renderMonthlyChart() {
   const container = $('#finance-monthly-chart');
   if (!container) return;
   const selected = selectedMonth || currentMonthKey();
-  const byMonth = new Map(monthlyHistory.map(row => [String(row.mes || '').slice(0, 7), row]));
+  const byMonth = new Map(groupByMonth().map(row => [row.key, {
+    ingresos: row.ingresos,
+    costo_proveedor_generado: row.proveedor,
+    ganancia_real: row.ganancia
+  }]));
+  monthlyHistory.forEach(row => byMonth.set(String(row.mes || '').slice(0, 7), row));
   const rows = Array.from({ length: 6 }, (_, index) => {
     const key = shiftMonthKey(selected, index - 5);
     const source = byMonth.get(key) || {};

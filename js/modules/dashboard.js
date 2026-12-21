@@ -9,6 +9,8 @@ Descripción: Resumen financiero, productos más
 vendidos y actividad reciente del panel.
 ===========================================
 */
+import { formatSaleDate, formatRegistrationTimestamp } from './sale-date-format.js';
+
 let context = null;
 let refreshSequence = 0;
 
@@ -96,7 +98,7 @@ function renderRecentSales(container, result) {
   } else if (!result.data?.length) {
     container.innerHTML = empty('Todavía no hay ventas registradas.');
   } else {
-    container.innerHTML = result.data.map(sale => `<div class="dashboard-list-item"><span class="sale-number">#${sale.numero || '—'}</span><span><strong>${money(sale.total_venta)}</strong><small>${formatTimestamp(sale.creado_en)} · ${escapeHtml(sale.estado)}</small></span><b>${money(sale.total_ganancia)}</b></div>`).join('');
+    container.innerHTML = result.data.map(sale => `<div class="dashboard-list-item"><span class="sale-number">#${sale.numero || '—'}</span><span><strong>${money(sale.total_venta)}</strong><small>${formatSaleDate(sale.fecha)} · ${formatRegistrationTimestamp(sale.fecha, sale.creado_en)} · ${escapeHtml(sale.estado)}</small></span><b>${money(sale.total_ganancia)}</b></div>`).join('');
   }
 }
 

@@ -16,6 +16,7 @@ let allSettlements = [];
 let monthlyHistory = [];
 let historicalSummary = null;
 let selectedMonth = '';
+const visibleFinanceSeries = new Set(['gain']);
 
 const $ = selector => document.querySelector(selector);
 
@@ -42,6 +43,16 @@ function bindEvents() {
   });
   $('#finance-current-month')?.addEventListener('click', () => setSelectedMonth(currentMonthKey()));
   $('#finance-prev-month')?.addEventListener('click', () => setSelectedMonth(shiftMonthKey(selectedMonth || currentMonthKey(), -1)));
+  $('#finance-next-month')?.addEventListener('click', () => setSelectedMonth(shiftMonthKey(selectedMonth || currentMonthKey(), 1)));
+  $('#finance-series-controls')?.addEventListener('click', event => {
+    const button = event.target.closest('[data-finance-series]');
+    if (!button) return;
+    const series = button.dataset.financeSeries;
+    if (visibleFinanceSeries.has(series)) visibleFinanceSeries.delete(series);
+    else visibleFinanceSeries.add(series);
+    if (!visibleFinanceSeries.size) visibleFinanceSeries.add('gain');
+    renderMonthlyChart();
+  });
   $('#finance-refresh')?.addEventListener('click', () => {
     loaded = false;
     ensureLoaded();
@@ -55,6 +66,7 @@ function setSelectedMonth(monthKey) {
   const input = $('#finance-month');
   if (input) input.value = monthKey;
   renderMonthSection();
+  renderMonthlyChart();
 }
 
 function ensureLoaded() {
@@ -190,55 +202,37 @@ function groupByMonth() {
 function renderMonthlyChart() {
   const container = $('#finance-monthly-chart');
   if (!container) return;
-
-  const rows = monthlyHistory.slice(0, 6).reverse();
-  if (!rows.length) {
-    container.innerHTML = '<div class="dashboard-empty">Aún no hay datos suficientes para mostrar la evolución mensual.</div>';
-    return;
-  }
-
-  const values = rows.flatMap(row => [
-    Number(row.ingresos) || 0,
-    Number(row.costo_proveedor_generado) || 0,
-    Number(row.ganancia_real) || 0
-  ]);
-  const maxValue = Math.max(...values, 1);
-
+  const selected = selectedMonth || currentMonthKey();
+  const byMonth = new Map(monthlyHistory.map(row => [String(row.mes || '').slice(0, 7), row]));
+  const rows = Array.from({ length: 6 }, (_, index) => {
+    const key = shiftMonthKey(selected, index - 5);
+    const source = byMonth.get(key) || {};
+    return { key, ingresos: Number(source.ingresos) || 0, proveedor: Number(source.costo_proveedor_generado) || 0, ganancia: Number(source.ganancia_real) || 0 };
+  });
+  const definitions = [
+    { key: 'gain', field: 'ganancia', label: 'Ganancia', tone: 'gain' },
+    { key: 'income', field: 'ingresos', label: 'Ingresos', tone: 'income' },
+    { key: 'cost', field: 'proveedor', label: 'Costo proveedor', tone: 'cost' }
+  ];
+  const active = definitions.filter(item => visibleFinanceSeries.has(item.key));
+  const maxValue = Math.max(...rows.flatMap(row => active.map(item => row[item.field])), 1);
   container.innerHTML = `
-    <div class="finance-chart-axis" aria-hidden="true">
-      <span>${money(maxValue)}</span>
-      <span>${money(maxValue / 2)}</span>
-      <span>Bs 0</span>
-    </div>
-    <div class="finance-chart-plot">
-      <div class="finance-chart-gridlines" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div class="finance-chart-months">
-        ${rows.map(row => {
-          const key = String(row.mes || '').slice(0, 7);
-          const income = Number(row.ingresos) || 0;
-          const cost = Number(row.costo_proveedor_generado) || 0;
-          const gain = Number(row.ganancia_real) || 0;
-          const month = formatMonthLabel(key).split(' ')[0].slice(0, 3);
-          const bar = (value, label, tone) => `
-            <span class="finance-chart-bar ${tone}" style="height:${Math.max(value > 0 ? 2 : 0, (value / maxValue) * 100)}%"
-              role="img" aria-label="${escapeHtml(label)}: ${escapeHtml(money(value))}"
-              title="${escapeHtml(label)}: ${escapeHtml(money(value))}"></span>`;
-          return `
-            <button class="finance-chart-month" type="button" data-chart-month="${escapeHtml(key)}"
-              aria-label="Ver detalle de ${escapeHtml(formatMonthLabel(key))}">
-              <span class="finance-chart-bar-group">
-                ${bar(income, 'Ingresos', 'income')}
-                ${bar(cost, 'Costo proveedor', 'cost')}
-                ${bar(gain, 'Ganancia', 'gain')}
-              </span>
-              <span class="finance-chart-month-label">${escapeHtml(month)}</span>
-            </button>`;
-        }).join('')}
-      </div>
+    <div class="finance-chart-axis" aria-hidden="true"><span>${money(maxValue)}</span><span>${money(maxValue / 2)}</span><span>Bs 0</span></div>
+    <div class="finance-chart-plot"><div class="finance-chart-gridlines" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="finance-chart-months">${rows.map(row => {
+        const month = formatMonthLabel(row.key).split(' ')[0].slice(0, 3);
+        const bars = active.map(item => {
+          const value = row[item.field], height = value > 0 ? Math.max(2, value / maxValue * 100) : 0;
+          return `<span class="finance-chart-bar ${item.tone}" style="height:${height}%" role="img" aria-label="${escapeHtml(item.label)}: ${escapeHtml(money(value))}" title="${escapeHtml(item.label)}: ${escapeHtml(money(value))}"></span>`;
+        }).join('');
+        return `<button class="finance-chart-month ${row.key === selected ? 'is-selected' : ''}" type="button" data-chart-month="${escapeHtml(row.key)}" aria-pressed="${row.key === selected}" aria-label="Ver ${escapeHtml(formatMonthLabel(row.key))}"><span class="finance-chart-bar-group">${bars}</span><span class="finance-chart-month-label">${escapeHtml(month)}</span></button>`;
+      }).join('')}</div>
     </div>`;
-
-  container.querySelectorAll('[data-chart-month]').forEach(button => {
-    button.addEventListener('click', () => setSelectedMonth(button.dataset.chartMonth));
+  container.querySelectorAll('[data-chart-month]').forEach(button => button.addEventListener('click', () => setSelectedMonth(button.dataset.chartMonth)));
+  document.querySelectorAll('[data-finance-series]').forEach(button => {
+    const activeSeries = visibleFinanceSeries.has(button.dataset.financeSeries);
+    button.setAttribute('aria-pressed', String(activeSeries));
+    button.classList.toggle('is-active', activeSeries);
   });
 }
 
@@ -314,6 +308,20 @@ function renderMonthSection() {
 
   const { sales, settlements, summary, liquidado } = getMonthData(monthKey);
   const margin = summary.ingresos > 0 ? (summary.ganancia / summary.ingresos) * 100 : 0;
+  const featured = $('#finance-featured-profit');
+  if (featured) featured.textContent = money(summary.ganancia);
+  const featuredTitle = $('#finance-featured-period');
+  if (featuredTitle) featuredTitle.textContent = formatMonthLabel(monthKey);
+  const featuredMeta = $('#finance-featured-meta');
+  if (featuredMeta) featuredMeta.textContent = sales.length ? `${sales.length} ${sales.length === 1 ? 'venta completada' : 'ventas completadas'}` : 'Sin ventas completadas registradas en este período';
+  const selectedLabel = $('#finance-selected-month-label');
+  if (selectedLabel) selectedLabel.textContent = formatMonthLabel(monthKey);
+  const selectedGain = $('#finance-selected-month-gain');
+  if (selectedGain) selectedGain.textContent = money(summary.ganancia);
+  const nextButton = $('#finance-next-month');
+  if (nextButton) nextButton.setAttribute('aria-label', `Ir a ${formatMonthLabel(shiftMonthKey(monthKey, 1))}`);
+  const previousButton = $('#finance-prev-month');
+  if (previousButton) previousButton.setAttribute('aria-label', `Ir a ${formatMonthLabel(shiftMonthKey(monthKey, -1))}`);
 
   const cards = $('#finance-month-cards');
   if (cards) {
@@ -375,6 +383,7 @@ function renderMonthSection() {
   }
 
   renderMonthlyHistory();
+  renderMonthlyChart();
 }
 
 function exportMonthlyCsv() {

@@ -297,7 +297,7 @@ async function loadHistory() {
     return;
   }
   status.textContent = data.length ? `${data.length} ventas recientes.` : '';
-  list.innerHTML = data.map(sale => `<button type="button" class="sales-history-item" data-sale-id="${sale.id}"><div class="sales-history-main"><span class="sale-number">#${sale.numero || '—'}</span><div><strong>${escapeHtml(sale.cliente_nombre || 'Cliente no especificado')}</strong><small>${formatSaleDate(sale.fecha)} · Registrada: ${formatTimestamp(sale.creado_en)}${sale.metodo_pago ? ` · ${escapeHtml(sale.metodo_pago)}` : ''}</small></div></div><div class="sales-history-values"><span>Total <strong>${money(sale.total_venta)}</strong></span><span>Proveedor recibe <strong>${money(sale.total_costo_proveedor)}</strong></span><span>Nuestra ganancia neta <strong>${money(sale.total_ganancia)}</strong></span></div><span class="sale-status ${sale.estado}">${escapeHtml(sale.estado)}</span></button>`).join('') || '<div class="sales-empty-state">Todavía no hay ventas registradas.</div>';
+  list.innerHTML = data.map(sale => `<button type="button" class="sales-history-item" data-sale-id="${sale.id}"><div class="sales-history-main"><span class="sale-number">#${sale.numero || '—'}</span><div><strong>${escapeHtml(sale.cliente_nombre || 'Cliente no especificado')}</strong><small>${formatSaleDate(sale.fecha)} · ${formatRegistrationTimestamp(sale.fecha, sale.creado_en)}${sale.metodo_pago ? ` · ${escapeHtml(sale.metodo_pago)}` : ''}</small></div></div><div class="sales-history-values"><span>Total <strong>${money(sale.total_venta)}</strong></span><span>Proveedor recibe <strong>${money(sale.total_costo_proveedor)}</strong></span><span>Nuestra ganancia neta <strong>${money(sale.total_ganancia)}</strong></span></div><span class="sale-status ${sale.estado}">${escapeHtml(sale.estado)}</span></button>`).join('') || '<div class="sales-empty-state">Todavía no hay ventas registradas.</div>';
   list.querySelectorAll('[data-sale-id]').forEach(button => button.addEventListener('click', () => openSaleDetail(button.dataset.saleId)));
 }
 
@@ -309,7 +309,7 @@ async function openSaleDetail(saleId) {
   if (saleError || detailError) return alert('No se pudo abrir el detalle de la venta.');
   selectedSale = { ...sale, details: details || [] };
   $('#sales-detail-title').textContent = `Venta #${sale.numero || '—'}`;
-  $('#sales-detail-meta').textContent = `${formatSaleDate(sale.fecha)} · Registrada: ${formatTimestamp(sale.creado_en)} · ${sale.cliente_nombre || 'Cliente no especificado'}`;
+  $('#sales-detail-meta').textContent = `${formatSaleDate(sale.fecha)} · ${formatRegistrationTimestamp(sale.fecha, sale.creado_en)} · ${sale.cliente_nombre || 'Cliente no especificado'}`;
   $('#sales-detail-items').innerHTML = selectedSale.details.map(item => `<div class="sales-detail-item"><div><strong>${escapeHtml(item.producto_nombre)}</strong><small>${item.cantidad} × ${money(item.precio_venta_unitario)}</small></div><strong>${money(item.subtotal)}</strong></div>`).join('');
   $('#sales-detail-data').innerHTML = `<div><span>Teléfono</span><strong>${escapeHtml(sale.cliente_telefono || '—')}</strong></div><div><span>Pago</span><strong>${escapeHtml(sale.metodo_pago || '—')}</strong></div><div><span>Observación</span><strong>${escapeHtml(sale.observacion || '—')}</strong></div><div><span>Total</span><strong>${money(sale.total_venta)}</strong></div><div><span>Proveedor recibe</span><strong>${money(sale.total_costo_proveedor)}</strong></div><div><span>Nuestra ganancia neta</span><strong>${money(sale.total_ganancia)}</strong></div>`;
   const editable = context.role !== 'solo_lectura' && sale.estado === 'completada';
@@ -379,9 +379,17 @@ function formatSaleDate(value) {
   return Number.isNaN(date.getTime()) ? 'Fecha no disponible' : new Intl.DateTimeFormat('es-BO', { dateStyle: 'medium', timeZone: 'America/La_Paz' }).format(date);
 }
 
-function formatTimestamp(value) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? 'Hora no disponible' : new Intl.DateTimeFormat('es-BO', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/La_Paz' }).format(date);
+function formatRegistrationTimestamp(saleDate, createdAt) {
+  const date = new Date(createdAt);
+  if (Number.isNaN(date.getTime())) return 'Registro sin hora disponible';
+  const time = new Intl.DateTimeFormat('es-BO', { timeStyle: 'short', timeZone: 'America/La_Paz' }).format(date);
+  const dateKey = value => {
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? null : new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'America/La_Paz' }).format(parsed);
+  };
+  if (dateKey(saleDate) === dateKey(createdAt)) return `Registrada a las ${time}`;
+  const registeredDateTime = new Intl.DateTimeFormat('es-BO', { day: '2-digit', month: 'short', year: 'numeric', timeStyle: 'short', timeZone: 'America/La_Paz' }).format(date);
+  return `Registrada: ${registeredDateTime}`;
 }
 function friendlyError(error) {
   const message = error?.message || 'No se pudo registrar la venta.';

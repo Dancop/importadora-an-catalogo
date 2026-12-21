@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/styles.css?v=20261219-1">
+  <link rel="stylesheet" href="../css/styles.css?v=20261221-finanzas-chart-1">
 </head>
 <body class="admin-body">
   <main class="admin-shell">
@@ -173,6 +173,18 @@
           <div id="finance-historical-cards" class="dashboard-cards" aria-live="polite"></div>
         </div>
 
+        <div class="finance-section-block finance-chart-section">
+          <div class="finance-block-header">
+            <div><p class="eyebrow">Evolución del negocio</p><h3>Ingresos, costo y ganancia</h3><p>Comparación de los últimos seis meses. Toca un mes para consultar sus movimientos.</p></div>
+          </div>
+          <div class="finance-chart-legend" aria-label="Leyenda del gráfico">
+            <span><i class="income"></i>Ingresos</span>
+            <span><i class="cost"></i>Costo proveedor</span>
+            <span><i class="gain"></i>Ganancia</span>
+          </div>
+          <div id="finance-monthly-chart" class="finance-monthly-chart" aria-live="polite"></div>
+        </div>
+
         <div class="finance-section-block">
           <div class="finance-block-header">
             <div><p class="eyebrow">Resumen por período</p><h3>Evolución mensual</h3><p>Toca cualquier mes para ver su detalle de ventas y pagos.</p></div>
@@ -306,6 +318,6 @@
       </section></main></section>
   </main>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script type="module" src="../js/admin-auth.js?v=20261026-2"></script>
+  <script type="module" src="../js/admin-auth.js?v=20261221-finanzas-chart-1"></script>
 </body>
 </html>

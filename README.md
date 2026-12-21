@@ -14,7 +14,11 @@ Sistema web para catálogo, productos, inventario, ventas, finanzas, usuarios y 
 
 > **Nota de versionado:** las entradas históricas v0.10.0 y v0.10.1 corresponden a una línea de trabajo del inventario que quedó pendiente de finalizar. Se conservan en el historial como trabajo pendiente, no como versiones funcionales aprobadas. La serie activa continúa desde v0.9.6.
 
-### Novedades de v0.9.6
+### Mejoras UX pendientes
+
+- [ ] **Indicadores skeleton con efecto shimmer para la carga de imágenes.** Mientras cada imagen del catálogo y de sus galerías se descarga, mostrar un contenedor provisional con un brillo suave en movimiento; sustituirlo por la fotografía cuando esté lista y conservar un respaldo visual si falla. Priorizar móvil, evitar saltos de diseño y respetar `prefers-reduced-motion`. No requiere cambios de base de datos; revisar los componentes de imagen y sus estados de carga antes de implementarlo.
+
+## Novedades de v0.9.6
 - Nuevo campo "Nombre del modelo (aparece en la portada del catálogo)" en el panel administrativo, dentro de **2. Datos del producto**.
 - Antes, el nombre mostrado en la portada de cada modelo se tomaba implícitamente del campo "Nombre del producto" de la presentación con el `orden` más bajo, sin ninguna indicación en la interfaz. Ahora es un campo explícito, independiente del nombre de cada presentación.
 - El valor se comparte automáticamente entre todas las presentaciones del mismo código de modelo (igual que la imagen de portada).

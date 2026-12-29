@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Examen: Falla Renal Aguda (50 Preguntas)</title>
+<style>
+  :root {
+    --bg: #f4f7f9;
+    --card: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --primary: #0f766e;
+    --primary-hover: #0d5e58;
+    --primary-light: #e6f4f1;
+    --border: #e2e8f0;
+    --ok: #15803d;
+    --ok-bg: #dcfce7;
+    --ok-border: #86efac;
+    --bad: #b91c1c;
+    --bad-bg: #fee2e2;
+    --bad-border: #fca5a5;
+    --warn: #b45309;
+    --warn-bg: #fef3c7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+  }
+  header {
+    background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
+    color: #fff;
+    padding: 20px 16px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+  }
+  .header-inner {
+    max-width: 960px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 700;
+  }
+  header p {
+    margin: 4px 0 0;
+    font-size: 0.9rem;
+    opacity: 0.9;
+  }
+  .container {
+    max-width: 960px;
+    margin: 20px auto 48px;
+    padding: 0 16px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    margin-bottom: 18px;
+  }
+  .progress-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+    font-size: 0.9rem;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .progress-bar {
+    width: 100%;
+    height: 8px;
+    background: var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--primary);
+    width: 0%;
+    transition: width 0.25s ease;
+  }
+  .nav-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+    gap: 6px;
+    margin-top: 14px;
+  }
+  .nav-btn {
+    padding: 6px 0;
+    font-size: 0.82rem;
+    font-weight: 600;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .nav-btn:hover { border-color: var(--primary); }
+  .nav-btn.current {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+  .nav-btn.answered {
+    background: var(--primary-light);
+    color: var(--primary);
+    border-color: #99d5cf;
+  }
+  .nav-btn.answered.current {
+    background: var(--primary);
+    color: #fff;
+  }
+  .topic-badge {
+    display: inline-block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--primary);
+    background: var(--primary-light);
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  .q-title {
+    font-size: 1.06rem;
+    font-weight: 600;
+    margin: 0 0 16px;
+  }
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .option {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 13px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    background: #fff;
+    text-align: left;
+    width: 100%;
+    font-size: 0.96rem;
+    color: var(--text);
+  }
+  .option:hover {
+    border-color: var(--primary);
+    background: #f8fffe;
+  }
+  .option.selected {
+    border-color: var(--primary);
+    background: var(--primary-light);
+    font-weight: 500;
+  }
+  .opt-letter {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.88rem;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .option.selected .opt-letter {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-top: 20px;
+  }
+  .btn {
+    padding: 10px 18px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    font-size: 0.94rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .btn-primary {
+    background: var(--primary);
+    color: #fff;
+  }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-outline {
+    background: #fff;
+    color: var(--text);
+    border-color: var(--border);
+  }
+  .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+  .btn-danger {
+    background: #0f172a;
+    color: #fff;
+  }
+  .btn-danger:hover { background: #1e293b; }
+  .score-hero {
+    text-align: center;
+    padding: 24px 16px;
+  }
+  .score-circle {
+    width: 132px;
+    height: 132px;
+    border-radius: 50%;
+    margin: 0 auto 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: var(--primary-light);
+    border: 6px solid var(--primary);
+    color: var(--primary);
+  }
+  .score-circle .pct { font-size: 2rem; font-weight: 800; line-height: 1.05; }
+  .score-circle .sub { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin: 18px 0;
+  }
+  .stat-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+  }
+  .stat-box .val { font-size: 1.5rem; font-weight: 800; }
+  .stat-box .lbl { font-size: 0.82rem; color: var(--muted); }
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 16px 0 12px;
+  }
+  .filter-btn {
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: #fff;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--muted);
+  }
+  .filter-btn.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+  .review-item {
+    border: 1px solid var(--border);
+    border-left: 5px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 14px;
+    background: #fff;
+  }
+  .review-item.correct { border-left-color: var(--ok); }
+  .review-item.incorrect { border-left-color: var(--bad); }
+  .review-item.unanswered { border-left-color: var(--warn); }
+  .review-tag {
+    display: inline-block;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+  .tag-ok { background: var(--ok-bg); color: var(--ok); }
+  .tag-bad { background: var(--bad-bg); color: var(--bad); }
+  .tag-warn { background: var(--warn-bg); color: var(--warn); }
+  .review-opt {
+    padding: 8px 11px;
+    border-radius: 7px;
+    margin: 6px 0;
+    font-size: 0.92rem;
+    border: 1px solid transparent;
+  }
+  .review-opt.is-correct { background: var(--ok-bg); border-color: var(--ok-border); color: #14532d; font-weight: 600; }
+  .review-opt.is-wrong { background: var(--bad-bg); border-color: var(--bad-border); color: #7f1d1d; }
+  .just-box {
+    margin-top: 10px;
+    padding: 12px 14px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.92rem;
+    color: #334155;
+  }
+  .hidden { display: none !important; }
+  @media (max-width: 600px) {
+    .card { padding: 16px; }
+    .q-title { font-size: 1rem; }
+    .actions { flex-direction: column; align-items: stretch; }
+    .actions .left-group, .actions .right-group { display: flex; gap: 8px; justify-content: space-between; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div>
+      <h1>Simulador de Examen: Falla Renal Aguda (FRA)</h1>
+      <p>Banco de 50 preguntas clínicas basadas en guías KDIGO y Nefrología</p>
+    </div>
+    <div id="headerControls">
+      <button class="btn btn-outline" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.35);" onclick="toggleNavigator()">Mapa de preguntas</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <!-- Start View -->
+  <div id="startView" class="card" style="text-align:center; padding:34px 22px;">
+    <span class="topic-badge">Nivel universitario intermedio-avanzado / avanzado</span>
+    <h2 style="margin:8px 0 10px; font-size:1.5rem;">Listo para comenzar la evaluación</h2>
+    <p style="color:var(--muted); max-width:600px; margin:0 auto 22px;">
+      Son <strong>50 preguntas de opción múltiple</strong> sobre definición, clasificación KDIGO, fisiopatología, etiología, diagnóstico diferencial, índices urinarios, sedimento, complicaciones, ácido-base, TRR, manejo y pronóstico. Al finalizar obtendrás tu <strong>calificación automática</strong> y la <strong>justificación médica</strong> de cada pregunta.
+    </p>
+    <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:12px;">
+      <button class="btn btn-primary" onclick="startExam(false)">Iniciar en orden (1–50)</button>
+      <button class="btn btn-outline" onclick="startExam(true)">Iniciar con preguntas aleatorias</button>
+    </div>
+  </div>
+
+  <!-- Exam View -->
+  <div id="examView" class="hidden">
+    <div class="card">
+      <div class="progress-wrap">
+        <span id="qCounter">Pregunta 1 de 50</span>
+        <span id="answeredCounter">0 / 50 respondidas</span>
+      </div>
+      <div class="progress-bar">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+      <div id="navGrid" class="nav-grid hidden"></div>
+    </div>
+
+    <div class="card" id="questionCard">
+      <span id="topicBadge" class="topic-badge"></span>
+      <h2 id="questionText" class="q-title"></h2>
+      <div id="optionsContainer" class="options"></div>
+      <div class="actions">
+        <div class="left-group" style="display:flex; gap:8px;">
+          <button id="prevBtn" class="btn btn-outline" onclick="prevQ()">← Anterior</button>
+          <button id="nextBtn" class="btn btn-primary" onclick="nextQ()">Siguiente →</button>
+        </div>
+        <div class="right-group">
+          <button class="btn btn-danger" onclick="finishExam()">Finalizar y calificar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results View -->
+  <div id="resultsView" class="hidden">
+    <div class="card score-hero">
+      <div class="score-circle">
+        <div id="scorePct" class="pct">0%</div>
+        <div id="scoreFrac" class="sub">0 / 50</div>
+      </div>
+      <h2 id="scoreVerdict" style="margin:6px 0;"></h2>
+      <p id="scoreMsg" style="color:var(--muted); margin:0;"></p>
+      <div class="stats-grid">
+        <div class="stat-box"><div id="statOk" class="val" style="color:var(--ok);">0</div><div class="lbl">Correctas</div></div>
+        <div class="stat-box"><div id="statBad" class="val" style="color:var(--bad);">0</div><div class="lbl">Incorrectas</div></div>
+        <div class="stat-box"><div id="statEmpty" class="val" style="color:var(--warn);">0</div><div class="lbl">Sin responder</div></div>
+        <div class="stat-box"><div id="statTime" class="val" style="color:var(--primary);">00:00</div><div class="lbl">Tiempo</div></div>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px;">
+        <button class="btn btn-primary" onclick="restartExam(false)">Reintentar en orden</button>
+        <button class="btn btn-outline" onclick="restartExam(true)">Reintentar aleatorio</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 6px;">Revisión y justificaciones</h3>
+      <p style="margin:0; font-size:0.9rem; color:var(--muted);">Filtra tus resultados para repasar las preguntas donde fallaste.</p>
+      <div class="filter-bar">
+        <button class="filter-btn active" data-filter="all" onclick="setFilter('all', this)">Todas (50)</button>
+        <button class="filter-btn" data-filter="incorrect" onclick="setFilter('incorrect', this)">Incorrectas</button>
+        <button class="filter-btn" data-filter="correct" onclick="setFilter('correct', this)">Correctas</button>
+        <button class="filter-btn" data-filter="unanswered" onclick="setFilter('unanswered', this)">Sin responder</button>
+      </div>
+      <div id="reviewContainer"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const BASE_QUESTIONS = [{"num": 1, "topic": "Definición y KDIGO", "q": "Un paciente de 68 años ingresa por sepsis abdominal. Su creatinina sérica (CrS) basal documentada hace 3 meses era de 1,0 mg/dL. Al ingreso presenta CrS de 1,2 mg/dL. A las 36 horas de evolución, la CrS asciende a 1,5 mg/dL y la diuresis promedio es de 0,4 mL/kg/h durante 5 horas consecutivas. Según los criterios KDIGO vigentes, ¿cuál es la conclusión diagnóstica correcta respecto al criterio de lesión renal aguda (LRA)?", "options": ["No cumple criterios de LRA porque la diuresis no ha completado 6 horas y la CrS no ha alcanzado 1,5 veces el valor de ingreso.", "Cumple criterios de LRA únicamente por el criterio de diuresis, dado el descenso por debajo de 0,5 mL/kg/h.", "Cumple criterios de LRA por elevación de la CrS ≥0,3 mg/dL en un periodo menor o igual a 48 horas.", "Cumple criterios de LRA solo si se confirma un aumento de la urea sérica mayor al 50 % sobre el valor basal."], "ans": 2, "just": "KDIGO define LRA por cualquiera de tres criterios: aumento de CrS ≥0,3 mg/dL en 48 h; aumento ≥1,5 veces el valor basal (conocido o presunto en los 7 días previos); o diuresis <0,5 mL/kg/h durante ≥6 h. Aquí la CrS sube de 1,2 a 1,5 mg/dL (+0,3 mg/dL) en 36 h, cumpliendo el primer criterio independientemente de que la oliguria solo lleve 5 h."}, {"num": 2, "topic": "Definición y KDIGO", "q": "Una mujer de 54 años es ingresada para cirugía vascular mayor. No se dispone de CrS previa en su historia clínica. Al ingreso su CrS es de 2,1 mg/dL. A las 24 horas posoperatorias, su CrS es de 2,15 mg/dL y su diuresis ha sido de 0,8 mL/kg/h. ¿Cuál es la conducta diagnóstica recomendada por KDIGO para establecer si existe LRA en ausencia de CrS basal conocida?", "options": ["Estimar una CrS basal asumiendo una tasa de filtración glomerular (TFG) de 75 mL/min/1,73 m² mediante la ecuación MDRD u otra recomendada, siempre que no existan antecedentes de enfermedad renal crónica (ERC).", "Considerar el valor de CrS al ingreso (2,1 mg/dL) como basal definitivo y descartar LRA hasta que suba a 2,4 mg/dL.", "Diagnosticar automáticamente LRA estadio 2 basándose en el corte absoluto de CrS >2,0 mg/dL.", "Solicitar exclusivamente una cistatina C urinaria para reemplazar los criterios KDIGO de creatinina."], "ans": 0, "just": "Cuando no se conoce la CrS basal y no hay historia de ERC, KDIGO 2012 sugiere retrocalcular la CrS basal asumiendo una TFG de 75 mL/min/1,73 m² (ej. con MDRD), para evitar pasar por alto una LRA ya establecida al ingreso."}, {"num": 3, "topic": "Definición y KDIGO", "q": "En relación con la cinética de la creatinina sérica (CrS) en el diagnóstico de LRA, ¿cuál de las siguientes afirmaciones explica mejor por qué la CrS puede subestimar inicialmente la magnitud real del daño glomerular agudo?", "options": ["La creatinina se une en un 85 % a la albúmina plasmática, lo que retrasa su filtración hasta que ocurre hipoalbuminemia.", "En la LRA aguda, el hígado reduce inmediatamente la síntesis de creatina en un 60 % como respuesta inflamatoria.", "La reabsorción tubular proximal de creatinina aumenta exponencialmente durante la fase de inicio de la necrosis tubular aguda (NTA).", "La CrS requiere tiempo para acumularse hasta alcanzar un nuevo estado de equilibrio tras una caída brusca de la TFG, además de que la secreción tubular de creatinina y la expansión del volumen extracelular pueden amortiguar su ascenso."], "ans": 3, "just": "La creatinina no es un marcador instantáneo de TFG: tras un descenso agudo, sus niveles tardan 24–72 h en alcanzar un nuevo equilibrio. Además, la secreción tubular de creatinina aumenta proporcionalmente a medida que cae la filtración y la sobrecarga hídrica la diluye."}, {"num": 4, "topic": "Definición y KDIGO", "q": "Un paciente de 72 años con cirrosis hepática avanzada (Child-Pugh C) y sarcopenia marcada tiene una CrS basal de 0,5 mg/dL. Tras un episodio de hemorragia digestiva alta, su CrS asciende a 0,9 mg/dL en 48 horas. ¿Cuál es la interpretación correcta según los criterios KDIGO?", "options": ["No existe LRA porque 0,9 mg/dL se encuentra dentro del rango de referencia normal del laboratorio.", "Existe LRA porque la CrS aumentó ≥0,3 mg/dL en 48 horas y ≥1,5 veces su basal, reflejando una caída clínica relevante de la TFG.", "El ascenso se explica exclusivamente por el aumento en la producción muscular de creatinina por estrés catabólico.", "Solo debe considerarse LRA si la CrS supera 1,5 mg/dL, según el criterio clásico de síndrome hepatorrenal."], "ans": 1, "just": "En pacientes con cirrosis y sarcopenia, una CrS basal baja (0,5 mg/dL) puede enmascarar un deterioro grave con valores 'normales' absolutos. Al subir a 0,9 mg/dL en 48 h (+0,4 mg/dL; 1,8× basal), cumple claramente criterios KDIGO de LRA."}, {"num": 5, "topic": "Clasificación KDIGO", "q": "Un hombre de 60 años y 80 kg de peso presenta una CrS basal de 1,0 mg/dL. Ingresa por choque séptico. A los 3 días, su CrS es de 2,8 mg/dL y durante las últimas 14 horas su diuresis total ha sido de 420 mL. Según la clasificación KDIGO, ¿en qué estadio se encuentra?", "options": ["Estadio 1.", "Estadio 3.", "No clasificable hasta completar 24 horas de medición de diuresis.", "Estadio 2."], "ans": 3, "just": "La CrS aumentó 2,8 veces (rango 2,0–2,9 = estadio 2). La diuresis fue 420 mL / (80 kg × 14 h) = 0,375 mL/kg/h durante 14 h (<0,5 mL/kg/h por ≥12 h = estadio 2). Ambos criterios coinciden en estadio 2."}, {"num": 6, "topic": "Clasificación KDIGO", "q": "Una paciente de 45 años con CrS basal de 1,2 mg/dL es hospitalizada por pancreatitis aguda grave. A los 4 días, su CrS alcanza 3,7 mg/dL. Durante las últimas 24 horas su diuresis fue de 0,55 mL/kg/h. ¿Cómo se clasifica su LRA según KDIGO?", "options": ["Estadio 3 (por elevación de CrS ≥3,0 veces el basal).", "Estadio 2 (porque la diuresis se mantiene por encima de 0,5 mL/kg/h).", "Estadio 1 (porque el valor absoluto no ha alcanzado 4,0 mg/dL).", "Estadio 2 (porque el aumento ≥4,0 mg/dL solo aplica cuando el basal es ≥1,5 mg/dL)."], "ans": 0, "just": "La CrS basal es 1,2 mg/dL y el valor actual es 3,7 mg/dL (3,08 veces el basal). KDIGO clasifica como estadio 3 todo aumento ≥3,0× el basal, incluso si la diuresis se mantiene conservada."}, {"num": 7, "topic": "Clasificación KDIGO", "q": "Un varón de 70 años y 70 kg, con CrS basal de 1,1 mg/dL, desarrolla LRA posoperatoria. A las 48 horas presenta CrS de 1,5 mg/dL (aumento de 0,4 mg/dL). Se inicia hemodiálisis intermitente de urgencia por hiperpotasemia refractaria de 6,9 mEq/L con alteraciones electrocardiográficas. ¿Cuál es su estadio KDIGO?", "options": ["Estadio 1, dado que la CrS únicamente aumentó 0,4 mg/dL.", "Estadio 2, porque la hiperpotasemia severa escala un nivel la clasificación.", "Estadio 3, ya que todo paciente que inicia terapia de reemplazo renal (TRR) se clasifica automáticamente en estadio 3.", "No se aplica la estadificación KDIGO cuando la diálisis se indica por trastornos electrolíticos."], "ans": 2, "just": "La guía KDIGO establece de forma explícita que el inicio de cualquier forma de terapia de reemplazo renal (TRR) clasifica automáticamente la LRA como estadio 3, independientemente de la magnitud del cambio en la creatinina."}, {"num": 8, "topic": "Clasificación KDIGO", "q": "Un paciente de 65 kg ingresa a la Unidad de Cuidados Intensivos con una CrS de 1,6 mg/dL (basal 0,8 mg/dL). Permanece anúrico (0 mL/h) durante 13 horas consecutivas. ¿Qué estadio KDIGO le corresponde y por qué?", "options": ["Estadio 2 por CrS 2,0 veces el basal, predominando el criterio bioquímico sobre el urinario.", "Estadio 3 por presentar anuria durante ≥12 horas, ya que siempre se asigna el estadio más alto entre ambos criterios.", "Estadio 2 porque la anuria requiere un mínimo de 24 horas para clasificar en estadio 3.", "Estadio 1 porque el descenso de diuresis aún no alcanza las 24 horas de observación."], "ans": 1, "just": "Si el criterio bioquímico (CrS 2× = estadio 2) y el criterio urinario (anuria ≥12 h = estadio 3) discrepan, KDIGO obliga a asignar siempre el estadio más alto (estadio 3)."}, {"num": 9, "topic": "Fisiopatología", "q": "En la fisiopatología de la LRA isquémica (necrosis tubular aguda), ¿qué segmento tubular es particularmente susceptible al daño hipóxico y por qué?", "options": ["El segmento S3 del túbulo proximal y la rama ascendente gruesa medular del asa de Henle, debido a su alta demanda metabólica de ATP y su ubicación en la médula externa con baja presión parcial de oxígeno.", "El túbulo contorneado distal, por carecer de bombas Na⁺/K⁺-ATPasa.", "El túbulo colector cortical, porque recibe únicamente flujo venoso poscapilar sin irrigación arterial.", "La cápsula de Bowman, por su elevada sensibilidad a la vasoconstricción mediada por óxido nítrico."], "ans": 0, "just": "El segmento S3 (porción recta del túbulo proximal) y la rama ascendente gruesa medular del asa de Henle realizan abundante transporte activo dependiente de ATP en un ambiente naturalmente hipóxico (médula externa)."}, {"num": 10, "topic": "Fisiopatología", "q": "Durante la fase de mantenimiento de la NTA isquémica, ¿qué mecanismo fisiopatológico explica la persistencia de la disminución de la TFG incluso después de haberse restaurado la perfusión renal sistémica?", "options": ["Aumento masivo de la síntesis de prostaglandina E2 y dilatación de la arteriola aferente.", "Desaparición total de los túbulos colectores por fibrosis irreversible en las primeras 12 horas.", "Aumento del gradiente de presión hidrostática glomerular por vasoconstricción exclusiva de la arteriola eferente.", "Retroalimentación tubuloglomerular activada por la mayor entrega de NaCl a la mácula densa, retrodifusión del filtrado a través del epitelio dañado y obstrucción intratubular por cilindros celulares."], "ans": 3, "just": "En la fase de mantenimiento de la NTA, la TFG permanece baja pese a normalizar la perfusión debido a: 1) vasoconstricción mediada por retroalimentación tubuloglomerular; 2) obstrucción de la luz por cilindros de células descamadas y proteína de Tamm-Horsfall; y 3) retrodifusión del filtrado glomerular hacia el intersticio."}, {"num": 11, "topic": "Fisiopatología", "q": "Un paciente de 74 años con estenosis bilateral grave de las arterias renales e hipertensión arterial recibe enalapril por primera vez. Tres días después, su CrS sube de 1,3 a 2,6 mg/dL. ¿Cuál es el mecanismo hemodinámico responsable?", "options": ["Vasoconstricción intensa de la arteriola aferente inducida por la inhibición de la enzima convertidora de angiotensina.", "Vasodilatación preferente de la arteriola eferente por bloqueo de la angiotensina II, lo que reduce la presión hidrostática de filtración glomerular.", "Daño tóxico directo del enalapril sobre el borde en cepillo del túbulo proximal.", "Activación del sistema del complemento en la membrana basal glomerular."], "ans": 1, "just": "En la estenosis bilateral de arterias renales, la presión de filtración depende críticamente de la vasoconstricción de la arteriola eferente mediada por angiotensina II. Al administrar un IECA/ARA-II, la eferente se dilata y cae bruscamente la presión intraglomerular."}, {"num": 12, "topic": "Fisiopatología", "q": "En la fisiopatología de la LRA asociada a sepsis, el concepto moderno reconoce que la necrosis tubular extensa no siempre está presente. ¿Cuál de los siguientes mecanismos tiene un papel central en este tipo de LRA?", "options": ["Exclusivamente la hipotensión arterial sostenida con presión arterial media <50 mmHg.", "La obstrucción ureteral bilateral secundaria a edema retroperitoneal.", "La disfunción microvascular intrarrenal con derivación (shunting) del flujo sanguíneo, inflamación mediada por patrones moleculares (PAMPs/DAMPs) y reprogramación metabólica/mitocondrial del epitelio tubular.", "La formación exclusiva de complejos inmunes IgA en el mesangio glomerular."], "ans": 2, "just": "Estudios histopatológicos y experimentales demuestran que la LRA séptica puede cursar sin necrosis tubular masiva, destacando el shunting microvascular, la inflamación tubular por PAMPs/DAMPs (mediada por receptores TLR) y la disfunción mitocondrial con apagamiento bioenergético adaptativo."}, {"num": 13, "topic": "Etiología", "q": "Un hombre de 62 años con mieloma múltiple de diagnóstico reciente presenta CrS de 4,2 mg/dL, calcio sérico de 12,8 mg/dL, proteinuria de 3,5 g/24 h con tira reactiva de orina negativa para albúmina. ¿Cuál es la etiología intrínseca más probable de su LRA?", "options": ["Nefritis intersticial aguda alérgica.", "Glomerulonefritis postinfecciosa.", "Embolismo de colesterol.", "Nefropatía por cilindros (riñón de mieloma) secundaria a cadenas ligeras libres filtradas, agravada por hipercalcemia."], "ans": 3, "just": "La tríada de mieloma, hipercalcemia y proteinuria elevada con tira reactiva negativa para albúmina (porque detecta albúmina, no cadenas ligeras libres) es clásica de la nefropatía por cilindros (riñón de mieloma)."}, {"num": 14, "topic": "Etiología", "q": "Una paciente de 32 años comienza tratamiento con amoxicilina-clavulanato por sinusitis aguda. Diez días después presenta fiebre de 38,3 °C, exantema maculopapular pruriginoso y CrS de 2,9 mg/dL (basal 0,7 mg/dL). ¿Cuál es el diagnóstico etiológico más probable y el hallazgo laboratorial de apoyo?", "options": ["NTA tóxica; presencia de cilindros céreos anchos.", "Nefritis intersticial aguda (NIA) inmunoalérgica; leucocituria estéril, cilindros leucocitarios y eventual eosinofilia periférica.", "Síndrome hemolítico urémico atípico; eosinofiluria masiva patognomónica.", "Nefropatía obstructiva; relación urea/creatinina >40:1."], "ans": 1, "just": "La aparición de fiebre, exantema y LRA días después de un antibiótico betalactámico sugiere clásicamente nefritis intersticial aguda (NIA) inmunoalérgica."}, {"num": 15, "topic": "Etiología", "q": "Un paciente de 28 años ingresa tras ser rescatado de un derrumbe con aplastamiento prolongado de extremidades inferiores. Presenta orina oscura con tira reactiva fuertemente positiva para sangre (+++), pero el análisis microscópico muestra solo 1–2 eritrocitos por campo. CK sérica: 28 000 U/L. ¿Cuál es el mecanismo principal de la LRA en este caso?", "options": ["Rabdomiólisis con nefrotoxicidad tubular por mioglobina, vasoconstricción renal y formación de cilindros pigmentados intratubulares.", "Glomerulonefritis rápidamente progresiva con semilunas.", "Trombosis aguda de ambas venas renales.", "Obstrucción posrenal por coágulos vesicales."], "ans": 0, "just": "La discordancia entre sangre muy positiva en tira reactiva y ausencia de eritrocitos en el microscopio (junto con CK muy elevada) confirma mioglobinuria/rabdomiólisis."}, {"num": 16, "topic": "Etiología", "q": "Un hombre de 78 años con hiperplasia prostática benigna acude por anuria súbita de 16 horas tras iniciar tratamiento con un antihistamínico de primera generación (clorfeniramina). En el examen físico se palpa una masa suprapúbica dolorosa y mate a la percusión. ¿Cuál es la primera medida diagnóstica/terapéutica prioritaria?", "options": ["Iniciar un bolo de furosemida intravenosa a dosis alta.", "Realizar una tomografía computarizada abdominal con contraste yodado.", "Colocar una sonda vesical (Foley) para descompresión inmediata y medir el residuo posmiccional / volumen de drenaje.", "Indicar biopsia renal percutánea urgente."], "ans": 2, "just": "El globo vesical tras un fármaco anticolinérgico en un varón añoso con HBP es una retención urinaria aguda (LRA posrenal). La prioridad absoluta es el sondaje vesical inmediato."}, {"num": 17, "topic": "Diagnóstico diferencial", "q": "Un paciente de 66 años es sometido a un cateterismo cardíaco transfemoral por enfermedad coronaria. Dos semanas después desarrolla deterioro progresivo de la CrS (de 1,1 a 3,4 mg/dL), livedo reticularis en miembros inferiores, lesiones violáceas en los dedos de los pies ('dedo azul'), eosinofilia e hipocomplementemia. ¿Cuál es el diagnóstico más probable?", "options": ["Nefropatía inducida por contraste yodado clásica.", "Enfermedad ateroembólica renal (embolismo de colesterol).", "Azotemia prerrenal por deshidratación posprocedimiento.", "Necrosis papilar renal aguda."], "ans": 1, "just": "El cuadro subagudo (semanas tras manipulación vascular arterial) con livedo reticularis, 'dedos azules', eosinofilia e hipocomplementemia es clásico del embolismo de colesterol, diferenciándose de la nefropatía por contraste (que aparece en 24–72 h y suele mejorar en 7–10 días)."}, {"num": 18, "topic": "Diagnóstico diferencial", "q": "Un paciente de 55 años con diarrea acuosa profusa de 4 días de evolución presenta TA 90/60 mmHg, FC 118 lpm, mucosas secas y CrS de 2,5 mg/dL. Tras recibir 2,5 L de solución salina balanceada en 24 horas, su TA es 124/78 mmHg, FC 82 lpm, diuresis 90 mL/h y CrS desciende a 1,1 mg/dL. ¿Cómo se clasifica retrospectivamente este cuadro?", "options": ["Necrosis tubular aguda isquémica leve.", "Nefritis intersticial aguda transitoria.", "Glomerulonefritis focal y segmentaria reversible.", "LRA prerrenal (azotemia prerrenal funcional), dada la rápida reversibilidad al restaurar el volumen circulante efectivo."], "ans": 3, "just": "La normalización rápida de la función renal (<48–72 h) tras reponer volumen efectivo define retrospectivamente la azotemia prerrenal funcional."}, {"num": 19, "topic": "Diagnóstico diferencial", "q": "¿Cuál de las siguientes situaciones clínicas es un ejemplo clásico en el que un paciente con LRA posrenal puede mantener una diuresis aparentemente normal o incluso poliuria, dificultando el diagnóstico diferencial inicial?", "options": ["Obstrucción urinaria parcial o incompleta con defecto en la capacidad de concentración tubular (diabetes insípida nefrogénica adquirida).", "Rotura aguda de la arteria renal unilateral.", "Sección quirúrgica completa de ambos uréteres sin drenaje.", "Síndrome nefrótico de cambios mínimos."], "ans": 0, "just": "La obstrucción incompleta/parcial puede alterar la capacidad tubular de concentrar la orina (resistencia a la ADH) y producir poliuria engañosa, por lo que no se debe descartar causa posrenal solo por presencia de diuresis."}, {"num": 20, "topic": "Diagnóstico diferencial", "q": "Un paciente de 50 años con antecedente de ingesta de un líquido de origen desconocido (anticongelante) acude con somnolencia, taquipnea, acidosis metabólica con brecha aniónica elevada, brecha osmolar aumentada y LRA oligúrica. ¿Qué hallazgo diferencia de forma característica a esta intoxicación?", "options": ["Cilindros hemáticos dismórficos por etilenglicol.", "Hipocalcemia ausente y alcalosis respiratoria primaria.", "Cristales de oxalato de calcio en forma de sobres o agujas en el sedimento urinario, secundarios al metabolismo del etilenglicol.", "FENa <0,1 % debido a vasoconstricción eferente selectiva."], "ans": 2, "just": "La intoxicación por etilenglicol genera acidosis con brecha aniónica y osmolar elevadas; su metabolito final (ácido oxálico) precipita formando cristales de oxalato de calcio en los túbulos y la orina."}, {"num": 21, "topic": "Laboratorio", "q": "Un paciente de 60 años presenta BUN (nitrógeno ureico en sangre) de 72 mg/dL y CrS de 2,0 mg/dL (relación BUN/Cr = 36:1). ¿En cuál de las siguientes condiciones NO suele corresponder esa elevación desproporcionada del BUN a una causa prerrenal pura?", "options": ["Hemorragia digestiva alta activa o tratamiento con corticosteroides a dosis altas en un paciente con NTA leve subyacente.", "Deshidratación severa por vómitos.", "Insuficiencia cardíaca descompensada con bajo gasto.", "Depleción de volumen efectiva por uso excesivo de laxantes."], "ans": 0, "just": "Una relación BUN/Cr >20:1 sugiere causa prerrenal, pero puede elevarse falsamente sin componente prerrenal puro en hemorragia digestiva alta (reabsorción proteica), catabolismo aumentado, fiebre o uso de esteroides."}, {"num": 22, "topic": "Laboratorio", "q": "Un paciente VIH positivo en tratamiento con trimetoprim-sulfametoxazol (dosis altas por neumonía por Pneumocystis jirovecii) presenta un aumento de la CrS de 0,9 a 1,3 mg/dL sin cambios en la diuresis ni en el BUN ni en la cistatina C sérica. ¿Cuál es la explicación más probable?", "options": ["Necrosis tubular aguda irreversible por sulfametoxazol.", "Nefritis intersticial aguda grave con pérdida del 50 % de la TFG.", "Inhibición competitiva de la secreción tubular proximal de creatinina por el trimetoprim ('pseudo-LRA'), sin caída real de la TFG.", "Síndrome de lisis tumoral incipiente."], "ans": 2, "just": "Trimetoprim (y otros fármacos como cimetidina o dolutegravir) compite por el transporte tubular proximal (MATE/OCT2) que secreta creatinina, elevando la CrS entre un 10 y 30 % sin alterar la TFG real (cistatina C normal)."}, {"num": 23, "topic": "Laboratorio", "q": "Una mujer de 64 años con sepsis por Escherichia coli presenta CrS de 3,0 mg/dL. Su osmolaridad urinaria es de 295 mOsm/kg (prácticamente isotónica respecto al plasma), sodio urinario (NaU) de 58 mEq/L y densidad urinaria de 1,010. ¿Qué reflejan estos parámetros?", "options": ["Preservación intacta de la función tubular proximal y capacidad máxima de concentración urinaria.", "Pérdida de la capacidad tubular de reabsorber sodio y de concentrar la orina, compatible con daño tubular intrínseco (NTA).", "Azotemia prerrenal pura con respuesta óptima a la aldosterona.", "Contaminación fecal de la muestra de orina."], "ans": 1, "just": "La orina isotónica (osmolaridad ~300 mOsm/kg, densidad 1,010) y el NaU elevado (>40 mEq/L) indican que los túbulos lesionados han perdido la capacidad de concentrar la orina y reabsorber sodio (típico de NTA)."}, {"num": 24, "topic": "Laboratorio", "q": "En un paciente con sospecha de LRA inducida por contraste o rabdomiólisis, ¿por qué puede observarse una tira reactiva de orina negativa para proteínas en presencia de lesión tubular aguda o de enfermedad por cadenas ligeras?", "options": ["Porque la albúmina no se filtra jamás en la lesión tubular aguda.", "Porque el pH ácido de la orina destruye completamente las proteínas de alto peso molecular.", "Porque las proteínas en orina solo se elevan en estadios terminales de ERC.", "Porque la tira reactiva detecta predominantemente albúmina y presenta baja sensibilidad para proteínas tubulares de bajo peso molecular y cadenas ligeras libres (proteinuria de Bence Jones)."], "ans": 3, "just": "Las tiras reactivas colorimétricas detectan principalmente albúmina. En la NTA o en el mieloma múltiple predominan proteínas de bajo peso molecular (β2-microglobulina, cadenas ligeras), pudiendo arrojar falsos negativos."}, {"num": 25, "topic": "Índices urinarios", "q": "Un hombre de 70 años con insuficiencia cardíaca descompensada está en tratamiento con furosemida 80 mg IV cada 12 horas. Desarrolla LRA con CrS de 2,4 mg/dL. Sus laboratorios son: Na sérico 136 mEq/L, Na urinario 48 mEq/L, CrS 2,4 mg/dL, Cr urinaria 72 mg/dL, urea sérica 96 mg/dL, urea urinaria 620 mg/dL. ¿Cómo debe interpretarse la fracción excretada de sodio (FENa) frente a la fracción excretada de urea (FEUrea)?", "options": ["FENa = 1,18 % confirma NTA de forma definitiva y descarta componente prerrenal.", "Ambos índices son inválidos porque el paciente tiene insuficiencia cardíaca.", "FENa = 1,18 % está falsamente elevada por efecto natriurético del diurético de asa; en cambio, FEUrea ≈ 19,4 % (<35 %) sugiere fuertemente un estado prerrenal / baja perfusión renal.", "FEUrea = 19,4 % confirma necrosis tubular aguda tóxica."], "ans": 2, "just": "FENa = (48 × 2,4) / (136 × 72) × 100 ≈ 1,18 %. FEUrea = (620 × 2,4) / (96 × 72) × 100 ≈ 21,5 % (<35 %). Los diuréticos bloquean la reabsorción tubular de sodio (elevan falsamente la FENa), pero interfieren mucho menos con el manejo tubular de la urea, por lo que la FEUrea <35 % es más fiable en este contexto."}, {"num": 26, "topic": "Índices urinarios", "q": "Calcule aproximadamente la FENa en un paciente con los siguientes datos (sin uso de diuréticos): Na sérico = 140 mEq/L, Na urinario = 14 mEq/L, Cr sérica = 2,0 mg/dL, Cr urinaria = 100 mg/dL. ¿Cuál es el resultado y su interpretación más probable?", "options": ["FENa = 0,2 %; sugiere fuertemente LRA prerrenal (o procesos con avidez tubular por sodio).", "FENa = 2,0 %; indica necrosis tubular aguda establecida.", "FENa = 0,5 %; descarta completamente cualquier causa glomerular aguda.", "FENa = 5,0 %; confirma nefropatía obstructiva crónica."], "ans": 0, "just": "FENa = (14 × 2,0) / (140 × 100) × 100 = 28 / 14000 × 100 = 0,2 %. Un valor <1 % refleja ávida retención tubular de sodio, característica de la LRA prerrenal."}, {"num": 27, "topic": "Índices urinarios", "q": "¿En cuál de las siguientes causas de LRA intrínseca es característico encontrar una FENa <1 %, constituyendo una trampa diagnóstica clásica si se interpreta este índice de forma aislada?", "options": ["NTA isquémica prolongada en fase de mantenimiento.", "Necrosis tubular aguda por aminoglucósidos establecida.", "Nefritis intersticial aguda severa con pérdida tubular de sal.", "Glomerulonefritis aguda postestreptocócica, nefropatía por contraste en fase temprana o rabdomiólisis inicial."], "ans": 3, "just": "Glomerulonefritis aguda (por conservación tubular inicial), nefropatía por contraste temprana, rabdomiólisis inicial y síndrome hepatorrenal son causas clásicas donde la FENa puede ser <1 % pese a no ser simple deshidratación."}, {"num": 28, "topic": "Índices urinarios", "q": "¿Cuál de los siguientes hallazgos en los índices urinarios apoya con mayor precisión el diagnóstico de NTA establecida en un paciente oligúrico que no recibe diuréticos?", "options": ["Osmolaridad urinaria >500 mOsm/kg, NaU <20 mEq/L, FENa <1 %.", "Osmolaridad urinaria <350 mOsm/kg, NaU >40 mEq/L, FENa >2 % y relación CrU/CrS <20.", "FEUrea <25 %, NaU <10 mEq/L y densidad urinaria >1,025.", "Relación BUN/Cr >30:1 y relación CrU/CrS >40."], "ans": 1, "just": "En la NTA establecida sin diuréticos: osmolaridad urinaria <350 mOsm/kg, NaU >40 mEq/L, FENa >2 % y relación CrU/CrS <20."}, {"num": 29, "topic": "Sedimento urinario", "q": "En el análisis microscópico del sedimento urinario de un paciente con LRA hospitalaria, se observan numerosos cilindros granulosos de color marrón oscuro ('cilindros en barro marrón' o muddy brown) y células epiteliales tubulares renales libres. ¿Cuál es su valor diagnóstico?", "options": ["Confirman glomerulonefritis proliferativa extracapilar.", "Son patognomónicos de infección urinaria baja complicada.", "Indican exclusivamente azotemia prerrenal grave.", "Presentan alta especificidad y alto valor predictivo positivo para necrosis tubular aguda (NTA)."], "ans": 3, "just": "Los cilindros granulosos pigmentados ('en barro marrón') y células epiteliales tubulares en el sedimento urinario son el hallazgo microscópico más específico de la NTA."}, {"num": 30, "topic": "Sedimento urinario", "q": "Un joven de 22 años acude por edema periorbitario, hipertensión arterial (165/100 mmHg), orina color té ('coca-cola') y CrS de 2,3 mg/dL, dos semanas después de una faringitis. ¿Qué hallazgo del sedimento urinario es el sello distintivo de este proceso?", "options": ["Cilindros hialinos escasos y cristales de ácido úrico amorfos.", "Cilindros grasos y cuerpos ovales grasos ('cruz de Malta').", "Cilindros hemáticos y eritrocitos dismórficos (especialmente acantocitos >5 %).", "Cilindros céreos anchos aislados sin hematuria."], "ans": 2, "just": "El síndrome nefrítico agudo posestreptocócico presenta un sedimento 'activo' con cilindros hemáticos y eritrocitos dismórficos (acantocitos >5 %), reflejo del paso de hematíes a través de la membrana basal glomerular lesionada."}, {"num": 31, "topic": "Sedimento urinario", "q": "¿Cuál es el significado clínico de encontrar predominantemente cilindros hialinos en el sedimento urinario de un paciente con LRA leve y antecedentes de vómitos?", "options": ["Son inespecíficos y pueden aparecer en estados prerrenales, deshidratación o incluso en personas sanas, al formarse por precipitación de la proteína de Tamm-Horsfall en orina concentrada.", "Son diagnósticos de síndrome urémico hemolítico.", "Indican necrosis cortical bilateral irreversible.", "Confirman infección renal por hongos."], "ans": 0, "just": "Los cilindros hialinos están compuestos por proteína de Tamm-Horsfall sin elementos celulares; se observan en orina concentrada (prerrenal, ejercicio o deshidratación) y no indican necrosis tubular."}, {"num": 32, "topic": "Sedimento urinario", "q": "En el estudio de una LRA intrínseca se realiza la búsqueda de eosinofiluria (tinción de Hansel). Respecto a su rendimiento diagnóstico para la nefritis intersticial aguda (NIA), ¿cuál afirmación es correcta?", "options": ["Tiene una sensibilidad y especificidad del 99 %, por lo que reemplaza por completo a la biopsia renal.", "Su sensibilidad y especificidad son limitadas: puede estar ausente en la NIA y aparecer también en cistitis, prostatitis, embolismo de colesterol y glomerulonefritis.", "Solo se presenta en pacientes con NIA inducida por antiinflamatorios no esteroideos (AINEs).", "Su ausencia descarta con seguridad cualquier reacción alérgica renal."], "ans": 1, "just": "La eosinofiluria tiene baja sensibilidad y baja especificidad para NIA; no debe usarse aisladamente para confirmar ni descartar el diagnóstico."}, {"num": 33, "topic": "Clínica y complicaciones", "q": "Un paciente con LRA estadio 3 y BUN de 145 mg/dL comienza a presentar asterixis (flapping tremor), confusión progresiva, náuseas intratables y un roce pericárdico audible en el borde esternal izquierdo. ¿Qué implicación terapéutica inmediata tiene el hallazgo de roce pericárdico urémico?", "options": ["Administrar ibuprofeno 600 mg cada 8 horas y observar evolución en 72 horas.", "Indicar únicamente restricción proteica estricta y bicarbonato oral.", "Es una indicación absoluta y urgente de iniciar terapia de reemplazo renal (hemodiálisis) por pericarditis urémica, idealmente evitando o minimizando la anticoagulación sistémica.", "Realizar pericardiocentesis profiláctica inmediata antes de cualquier otra intervención."], "ans": 2, "just": "La pericarditis urémica (roce pericárdico) es una indicación absoluta de inicio urgente de diálisis por el riesgo de taponamiento cardíaco; debe realizarse sin o con mínima heparina para evitar hemopericardio."}, {"num": 34, "topic": "Clínica y complicaciones", "q": "Un paciente con LRA grave y síndrome urémico requiere un procedimiento invasivo urgente. Sus plaquetas son de 165 000/mm³, TP e INR normales, pero presenta un tiempo de sangría marcadamente prolongado. ¿Cuál es el mecanismo de la hemorragia urémica y una medida farmacológica de acción rápida?", "options": ["Déficit adquirido de factor VIII; administrar vitamina K intravenosa.", "Disfunción plaquetaria cualitativa (adhesión y agregación alteradas por toxinas urémicas); administrar desmopresina (DDAVP) además de optimizar con diálisis.", "Coagulación intravascular diseminada crónica; administrar heparina de bajo peso molecular.", "Trombocitopenia autoinmune; realizar esplenectomía de urgencia."], "ans": 1, "just": "Las toxinas urémicas interfieren con la interacción entre el factor de von Willebrand y las plaquetas (tiempo de sangría prolongado con recuento normal). La desmopresina (DDAVP) libera vWF endotelial y mejora la hemostasia de forma rápida mientras actúa la diálisis."}, {"num": 35, "topic": "Clínica y complicaciones", "q": "¿Cuál de las siguientes afirmaciones sobre el edema pulmonar en la LRA grave es CORRECTA desde el punto de vista fisiopatológico?", "options": ["Ocurre exclusivamente cuando la fracción de eyección del ventrículo izquierdo es <25 %.", "Se debe únicamente a la hipoalbuminemia secundaria a la retención de urea.", "Mejora siempre con bolos de dopamina a dosis bajas ('dosis renal').", "Puede producirse tanto por sobrecarga hidrosalina (edema hidrostático) como por aumento de la permeabilidad alveolocapilar mediada por inflamación sistémica y uremia."], "ans": 3, "just": "En la LRA el edema pulmonar no es solo hidrostático por sobrecarga de líquidos; el estado urémico e inflamatorio aumenta la permeabilidad de la barrera alveolocapilar (edema lesional/mixto)."}, {"num": 36, "topic": "Hidroelectrolítico y ácido-base", "q": "Un paciente de 69 años con LRA oligúrica presenta K⁺ sérico de 6,8 mEq/L. En el electrocardiograma se observan ondas T picudas y simétricas, prolongación del intervalo PR y ensanchamiento inicial del QRS. ¿Cuál es la primera intervención terapéutica inmediata?", "options": ["Administrar gluconato de calcio al 10 % por vía intravenosa para estabilizar la membrana miocárdica (sin modificar el K⁺ sérico total).", "Administrar furosemida oral y repetir el ECG en 4 horas.", "Administrar insulina regular sin dextrosa para evitar hiperglucemia.", "Administrar poliestireno sulfonato sódico por vía rectal como única medida inicial."], "ans": 0, "just": "Ante cambios electrocardiográficos por hiperpotasemia, la primera acción vital es estabilizar el potencial de membrana miocárdica con gluconato de calcio IV (inicio de acción en 1–3 minutos)."}, {"num": 37, "topic": "Hidroelectrolítico y ácido-base", "q": "En el tratamiento de la hiperpotasemia grave asociada a LRA, ¿qué combinación farmacológica logra el desplazamiento intracelular rápido del potasio (shift transcelular)?", "options": ["Gluconato de calcio IV + hidroclorotiazida oral.", "Insulina regular IV junto con dextrosa hipertónica (salvo hiperglucemia marcada) y/o agonistas beta-2 adrenérgicos inhalados (salbutamol/albuterol a dosis altas).", "Espironolactona IV + solución salina al 0,9 %.", "Carbonato de calcio oral + restricción hídrica."], "ans": 1, "just": "La insulina regular IV (con dextrosa para prevenir hipoglucemia) y los beta-2 agonistas inhalados activan la bomba Na⁺/K⁺-ATPasa, introduciendo potasio rápidamente al interior celular."}, {"num": 38, "topic": "Hidroelectrolítico y ácido-base", "q": "Un paciente con LRA desarrolla acidosis metabólica severa con pH arterial de 7,12, HCO₃⁻ de 9 mEq/L, Na⁺ 138 mEq/L, Cl⁻ 103 mEq/L y K⁺ 5,9 mEq/L. Calcule la brecha aniónica (anion gap) y señale su causa probable.", "options": ["Anion gap = 12 mEq/L; acidosis hiperclorémica por diarrea.", "Anion gap = 8 mEq/L; acidosis tubular renal distal pura.", "Anion gap = 18 mEq/L; alcalosis metabólica compensatoria.", "Anion gap = 26 mEq/L; acidosis metabólica con brecha aniónica elevada por retención de aniones no medidos (sulfatos, fosfatos, uratos y ácidos orgánicos) en la LRA."], "ans": 3, "just": "Brecha aniónica = Na⁺ − (Cl⁻ + HCO₃⁻) = 138 − (103 + 9) = 26 mEq/L. Valores elevados (>12 mEq/L) en LRA indican acumulación de ácidos orgánicos, sulfatos, fosfatos y uratos no excretados."}, {"num": 39, "topic": "Hidroelectrolítico y ácido-base", "q": "Un paciente con síndrome de lisis tumoral secundario a quimioterapia por linfoma de Burkitt desarrolla LRA oligúrica. ¿Qué perfil electrolítico es el más característico de esta entidad?", "options": ["Hipopotasemia, hipofosfatemia, hipercalcemia e hipouricemia.", "Hipernatremia, hipomagnesemia, hipouricemia y alcalosis metabólica.", "Hiperpotasemia, hiperfosfatemia, hipocalcemia secundaria e hiperuricemia.", "Normopotasemia, hipercalcemia severa e hipofosfatemia profunda."], "ans": 2, "just": "La destrucción rápida de células tumorales libera potasio, fosfato y ácidos nucleicos (convertidos en ácido úrico). El fosfato sérico elevado quela el calcio, provocando hipocalcemia secundaria."}, {"num": 40, "topic": "Diálisis y TRR", "q": "En un paciente con LRA y síndrome clásico de sobrecarga de volumen refractaria a diuréticos, hiperpotasemia refractaria, acidosis metabólica grave (pH <7,1–7,15), encefalopatía urémica o pericarditis urémica, ¿qué criterio representa la recomendación actual sobre el momento de iniciar TRR?", "options": ["Iniciar TRR de inmediato ante indicaciones urgentes que comprometen la vida; en ausencia de estas, una estrategia 'expectante/diferida' controlada es segura y suele reducir el uso innecesario de diálisis respecto al inicio sistemático muy precoz (según ensayos como AKIKI, IDEAL-ICU y STARRT-AKI).", "Iniciar TRR profilácticamente en todo paciente que alcance estadio KDIGO 2, aunque no tenga complicaciones.", "Esperar sistemáticamente a que el BUN supere 200 mg/dL independientemente del estado clínico.", "Prohibir la TRR si el paciente tiene más de 70 años o sepsis activa."], "ans": 0, "just": "Los grandes ensayos clínicos aleatorizados (AKIKI, IDEAL-ICU, STARRT-AKI) demostraron que, en ausencia de emergencias vitales inmediatas, iniciar TRR muy precozmente no mejora la supervivencia y expone a más pacientes a complicaciones relacionadas con el catéter y la diálisis."}, {"num": 41, "topic": "Diálisis y TRR", "q": "Un paciente de 63 años con choque séptico grave, lactato de 6,4 mmol/L, noradrenalina a dosis elevadas y presión arterial media de 65 mmHg presenta LRA estadio 3 anúrica con acidosis severa y sobrecarga hídrica. ¿Qué modalidad de TRR es la preferida por las guías KDIGO en este contexto?", "options": ["Diálisis peritoneal aguda de baja dosis como primera línea absoluta.", "Hemodiálisis intermitente de alto flujo durante 2 horas diarias con ultrafiltración agresiva.", "Terapia de reemplazo renal continua (TRRC / CRRT), por ofrecer mejor estabilidad hemodinámica y un control más gradual de fluidos y solutos.", "Plasmaféresis terapéutica diaria para sustituir la filtración glomerular."], "ans": 2, "just": "KDIGO sugiere TRRC como terapia estándar en pacientes hemodinámicamente inestables (choque séptico con vasopresores) porque el recambio lento y continuo minimiza los descensos de presión arterial."}, {"num": 42, "topic": "Diálisis y TRR", "q": "En relación con la elección entre hemodiálisis intermitente (HDI) y TRRC en pacientes con LRA y lesión cerebral aguda o hipertensión intracraneal (ej. insuficiencia hepática aguda fulminante con edema cerebral), ¿cuál es la recomendación de las guías KDIGO?", "options": ["Preferir HDI rápida porque elimina el amonio más lentamente.", "Evitar cualquier forma de TRR en pacientes neurológicos.", "Indicar ultrafiltración aislada con bicarbonato hipertónico en bolo único.", "Preferir TRRC en lugar de HDI para evitar cambios bruscos de osmolaridad plasmática que agraven el edema cerebral y la presión intracraneal."], "ans": 3, "just": "KDIGO recomienda TRRC sobre HDI en pacientes con lesión cerebral aguda o edema cerebral (ej. falla hepática fulminante) para evitar caídas rápidas de la osmolaridad plasmática ('síndrome de desequilibrio') que incrementan la presión intracraneal."}, {"num": 43, "topic": "Manejo y prevención", "q": "Según las guías KDIGO y la evidencia clínica (ej. ensayos BICAR-ICU en subgrupo de LRA), ¿en qué escenario específico tiene mayor respaldo considerar bicarbonato de sodio intravenoso en un paciente crítico con LRA y acidosis metabólica?", "options": ["De forma rutinaria cuando el pH es 7,30 y el HCO₃⁻ es 19 mEq/L.", "En pacientes con acidosis metabólica grave (pH ≤7,20) y LRA moderada-grave (KDIGO estadio 2–3), con el objetivo de mejorar la evolución y reducir la necesidad inmediata de TRR mientras se controla la causa subyacente.", "Exclusivamente si el paciente presenta alcalosis respiratoria concomitante.", "Como sustituto permanente de la hemodiálisis en la pericarditis urémica."], "ans": 1, "just": "Aunque el uso rutinario de bicarbonato en acidosis leve es controvertido, los hallazgos del ensayo BICAR-ICU mostraron beneficio potencial en el subgrupo con acidosis metabólica grave (pH ≤7,20) y LRA moderada-grave (KDIGO 2–3)."}, {"num": 44, "topic": "Manejo y prevención", "q": "Un paciente en choque séptico desarrolla LRA estadio 2. Respecto a la elección del fluido cristaloides para la reanimación hídrica inicial (en ausencia de indicaciones específicas como traumatismo craneoencefálico grave con hiponatremia), ¿qué respalda la evidencia actual frente al uso masivo de solución salina al 0,9 %?", "options": ["Preferir cristaloides balanceados (ej. Ringer lactato o Plasma-Lyte) para reducir el riesgo de acidosis metabólica hiperclorémica y menor riesgo compuesto de eventos renales adversos mayores.", "Preferir coloides sintéticos tipo hidroxietilalmidón (HES) porque preservan mejor el glicocálix renal.", "Utilizar agua destilada intravenosa para diluir la creatinina sérica.", "Administrar exclusivamente solución salina al 3 % en todos los pacientes sépticos."], "ans": 0, "just": "La sobrecarga de cloro de la solución salina al 0,9 % induce vasoconstricción de la arteriola aferente y acidosis hiperclorémica; los cristaloides balanceados se asocian con mejores desenlaces renales en pacientes críticos."}, {"num": 45, "topic": "Manejo y prevención", "q": "¿Cuál es la postura de las guías KDIGO respecto al uso de dopamina en dosis bajas ('dosis renal') y diuréticos de asa (furosemida) para prevenir o tratar la LRA?", "options": ["La dopamina a dosis bajas debe utilizarse en todos los pacientes críticos para evitar la NTA.", "Los diuréticos de asa aceleran la regeneración del epitelio tubular y reducen la mortalidad en la LRA establecida.", "La furosemida debe indicarse sistemáticamente para convertir una LRA oligúrica en no oligúrica y evitar la diálisis.", "No se recomienda la dopamina a dosis bajas ni el uso de diuréticos para prevenir o tratar la LRA; los diuréticos se reservan únicamente para el manejo sintomático de la sobrecarga de volumen en pacientes que responden a ellos."], "ans": 3, "just": "KDIGO recomienda explícitamente no usar dopamina a dosis bajas (sin beneficio renal y con riesgo de arritmias) ni diuréticos para prevenir o curar la LRA; estos últimos solo ayudan a manejar el balance de líquidos si el paciente mantiene respuesta."}, {"num": 46, "topic": "Manejo y prevención", "q": "Un paciente de 71 años con ERC estadio 3b (TFG basal 38 mL/min/1,73 m²) y diabetes mellitus requiere una angiografía coronaria urgente con contraste yodado. ¿Cuál es la medida preventiva con mayor evidencia para reducir el riesgo de LRA asociada al contraste?", "options": ["Administración rutinaria de manitol intravenoso antes del procedimiento.", "Expansión de volumen con cristaloides isotónicos (habitualmente solución salina 0,9 % o bicarbonato isotónico) antes y después del procedimiento, y uso del menor volumen posible de contraste iso- o hipoosmolar.", "Hemodiálisis profiláctica sistemática en todos los pacientes con TFG <60 mL/min.", "Suspensión permanente de estatinas y uso de AINEs profilácticos."], "ans": 1, "just": "La hidratación peri-procedimiento con cristaloides isotónicos y la minimización de la dosis de contraste iso-/hipoosmolar son las medidas profilácticas de mayor respaldo."}, {"num": 47, "topic": "Manejo y prevención", "q": "Un paciente con LRA hospitalaria recibe enalapril, ibuprofeno, vancomicina y furosemida. Según el enfoque de 'prevención y manejo de soporte' (paquete de medidas KDIGO), ¿cuál de las siguientes acciones es prioritaria para limitar la progresión del daño?", "options": ["Duplicar la dosis de ibuprofeno para controlar la inflamación tubular.", "Mantener intactas todas las dosis de vancomicina sin medir niveles séricos (ni AUC/MIC).", "Suspender o ajustar fármacos nefrotóxicos (especialmente AINEs y otros evitables), reevaluar el bloqueo del SRAA según estabilidad hemodinámica y realizar monitorización terapéutica de vancomicina con ajuste por función renal.", "Restringir completamente el aporte calórico y proteico a 0 g/día durante una semana."], "ans": 2, "just": "La base del manejo de soporte es evitar nuevas agresiones nefrotóxicas (suspender AINEs, ajustar fármacos por función renal y monitorizar niveles de vancomicina), mantener perfusión adecuada y reevaluar el bloqueo SRAA en fases agudas inestables."}, {"num": 48, "topic": "Pronóstico y evolución", "q": "Respecto a la evolución y pronóstico a largo plazo tras un episodio de LRA que requiere hospitalización (especialmente si requirió TRR), ¿qué afirma la evidencia epidemiológica moderna?", "options": ["Incluso tras una recuperación aparente de la CrS a valores basales, los pacientes presentan un riesgo significativamente mayor de progresión a enfermedad renal crónica (ERC), enfermedad renal terminal, eventos cardiovasculares y mortalidad a largo plazo.", "La recuperación de la CrS normaliza por completo el riesgo renal futuro, equiparándolo al de la población sin antecedentes de LRA.", "La LRA prerrenal nunca progresa ni se asocia a mayor mortalidad hospitalaria.", "El seguimiento nefrológico posalta no tiene ninguna utilidad en pacientes cuya creatinina bajó al alta."], "ans": 0, "just": "La LRA ya no se considera un evento completamente benigno ni totalmente reversible: incrementa significativamente el riesgo futuro de ERC, enfermedad cardiovascular y muerte incluso si la CrS vuelve al valor basal."}, {"num": 49, "topic": "Pronóstico y evolución", "q": "¿Cómo se diferencia el concepto de enfermedad renal aguda (ERA / AKD) de la LRA (AKI) y de la enfermedad renal crónica (ERC / CKD) según el consenso KDIGO / ADQI?", "options": ["La ERA dura menos de 6 horas y solo aplica a pacientes pediátricos.", "La LRA ocurre en ≤7 días; la ERA abarca la alteración estructural o funcional renal de ≤3 meses (incluyendo LRA persistente entre los días 7 y 90); y la ERC se define por persistencia >3 meses.", "La ERA es sinónimo exclusivo de glomerulonefritis crónica de más de 5 años.", "La LRA y la ERC son procesos completamente excluyentes sin fase intermedia posible."], "ans": 1, "just": "El continuo temporal KDIGO/ADQI define LRA (≤7 días), ERA (≤3 meses, englobando la LRA persistente de 7 a 90 días) y ERC (>3 meses)."}, {"num": 50, "topic": "Pronóstico y evolución", "q": "Un paciente se recupera de una NTA isquémica severa y entra en la fase poliúrica (diuresis de 4 a 6 L/día durante varios días). ¿Cuál es el principal riesgo clínico durante esta fase que requiere vigilancia estricta?", "options": ["Hiperpotasemia letal por incapacidad de excretar potasio en orina abundante.", "Retención masiva de agua libre con edema agudo de pulmón refractario.", "Desarrollo inmediato de poliglobulia por exceso de eritropoyetina.", "Depleción de volumen intravascular, hiponatremia/hipernatremia, hipopotasemia e hipomagnesemia debido a la inmadurez funcional temporal del epitelio tubular en regeneración."], "ans": 3, "just": "Durante la fase poliúrica de la NTA en recuperación, la capacidad de filtración se recupera antes que la función tubular de reabsorción y concentración, lo que expone a deshidratación grave y pérdidas electrolíticas masivas (K⁺, Mg²⁺, Na⁺)."}];
+const LETTERS = ['A', 'B', 'C', 'D'];
+
+let quiz = [];
+let answers = {};
+let currentIdx = 0;
+let startTime = null;
+let currentFilter = 'all';
+
+function shuffle(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function startExam(randomize) {
+  quiz = randomize ? shuffle(BASE_QUESTIONS) : [...BASE_QUESTIONS];
+  answers = {};
+  currentIdx = 0;
+  startTime = Date.now();
+  document.getElementById('startView').classList.add('hidden');
+  document.getElementById('resultsView').classList.add('hidden');
+  document.getElementById('examView').classList.remove('hidden');
+  buildNavigator();
+  renderQuestion();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function restartExam(randomize) {
+  startExam(randomize);
+}
+
+function toggleNavigator() {
+  const nav = document.getElementById('navGrid');
+  if (document.getElementById('examView').classList.contains('hidden')) return;
+  nav.classList.toggle('hidden');
+}
+
+function buildNavigator() {
+  const nav = document.getElementById('navGrid');
+  nav.innerHTML = '';
+  quiz.forEach((_, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'nav-btn';
+    btn.textContent = idx + 1;
+    btn.onclick = () => {
+      currentIdx = idx;
+      renderQuestion();
+    };
+    nav.appendChild(btn);
+  });
+}
+
+function updateNavigator() {
+  const btns = document.querySelectorAll('#navGrid .nav-btn');
+  btns.forEach((btn, idx) => {
+    btn.classList.remove('current', 'answered');
+    if (answers[idx] !== undefined) btn.classList.add('answered');
+    if (idx === currentIdx) btn.classList.add('current');
+  });
+}
+
+function renderQuestion() {
+  const item = quiz[currentIdx];
+  document.getElementById('qCounter').textContent = `Pregunta ${currentIdx + 1} de ${quiz.length}`;
+  const answeredCount = Object.keys(answers).length;
+  document.getElementById('answeredCounter').textContent = `${answeredCount} / ${quiz.length} respondidas`;
+  document.getElementById('progressFill').style.width = `${(answeredCount / quiz.length) * 100}%`;
+
+  document.getElementById('topicBadge').textContent = `${item.topic} · Pregunta original #${item.num}`;
+  document.getElementById('questionText').textContent = `${currentIdx + 1}. ${item.q}`;
+
+  const container = document.getElementById('optionsContainer');
+  container.innerHTML = '';
+  item.options.forEach((optText, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option' + (answers[currentIdx] === i ? ' selected' : '');
+    btn.innerHTML = `<span class="opt-letter">${LETTERS[i]}</span><span>${optText}</span>`;
+    btn.onclick = () => {
+      answers[currentIdx] = i;
+      renderQuestion();
+    };
+    container.appendChild(btn);
+  });
+
+  document.getElementById('prevBtn').disabled = currentIdx === 0;
+  document.getElementById('nextBtn').textContent = currentIdx === quiz.length - 1 ? 'Ir a Pregunta 1' : 'Siguiente →';
+  updateNavigator();
+}
+
+function prevQ() {
+  if (currentIdx > 0) {
+    currentIdx--;
+    renderQuestion();
+  }
+}
+
+function nextQ() {
+  if (currentIdx < quiz.length - 1) {
+    currentIdx++;
+  } else {
+    currentIdx = 0;
+  }
+  renderQuestion();
+}
+
+function finishExam() {
+  const unanswered = quiz.length - Object.keys(answers).length;
+  if (unanswered > 0) {
+    const ok = confirm(`Tienes ${unanswered} pregunta(s) sin responder. ¿Deseas finalizar y calificar de todos modos?`);
+    if (!ok) return;
+  }
+  const elapsedSec = Math.floor((Date.now() - startTime) / 1000);
+  const mins = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+  const secs = String(elapsedSec % 60).padStart(2, '0');
+
+  let correct = 0, incorrect = 0, empty = 0;
+  quiz.forEach((item, idx) => {
+    if (answers[idx] === undefined) empty++;
+    else if (answers[idx] === item.ans) correct++;
+    else incorrect++;
+  });
+
+  const pct = Math.round((correct / quiz.length) * 100);
+  document.getElementById('scorePct').textContent = `${pct}%`;
+  document.getElementById('scoreFrac').textContent = `${correct} / ${quiz.length}`;
+  document.getElementById('statOk').textContent = correct;
+  document.getElementById('statBad').textContent = incorrect;
+  document.getElementById('statEmpty').textContent = empty;
+  document.getElementById('statTime').textContent = `${mins}:${secs}`;
+
+  let verdict = 'Necesita refuerzo', msg = 'Revisa las justificaciones de las preguntas falladas y vuelve a intentarlo.';
+  if (pct >= 85) { verdict = 'Excelente dominio clínico'; msg = 'Resultado sobresaliente en criterios KDIGO, fisiopatología y manejo de FRA.'; }
+  else if (pct >= 70) { verdict = 'Buen desempeño'; msg = 'Base sólida. Repasa los temas específicos con errores para alcanzar la excelencia.'; }
+  else if (pct >= 55) { verdict = 'Desempeño intermedio'; msg = 'Conviene reforzar diagnóstico diferencial, índices urinarios y manejo terapéutico.'; }
+
+  document.getElementById('scoreVerdict').textContent = verdict;
+  document.getElementById('scoreMsg').textContent = msg;
+
+  document.getElementById('examView').classList.add('hidden');
+  document.getElementById('resultsView').classList.remove('hidden');
+  currentFilter = 'all';
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === 'all'));
+  renderReview();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function setFilter(filter, el) {
+  currentFilter = filter;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  renderReview();
+}
+
+function renderReview() {
+  const container = document.getElementById('reviewContainer');
+  container.innerHTML = '';
+  let shown = 0;
+
+  quiz.forEach((item, idx) => {
+    const userAns = answers[idx];
+    const status = userAns === undefined ? 'unanswered' : (userAns === item.ans ? 'correct' : 'incorrect');
+    if (currentFilter !== 'all' && currentFilter !== status) return;
+    shown++;
+
+    const tagClass = status === 'correct' ? 'tag-ok' : (status === 'incorrect' ? 'tag-bad' : 'tag-warn');
+    const tagText = status === 'correct' ? 'Correcta' : (status === 'incorrect' ? 'Incorrecta' : 'Sin responder');
+
+    let optsHtml = '';
+    item.options.forEach((optText, i) => {
+      let cls = 'review-opt';
+      let marker = '';
+      if (i === item.ans) { cls += ' is-correct'; marker = ' ✓ (Correcta)'; }
+      else if (i === userAns) { cls += ' is-wrong'; marker = ' ✗ (Tu respuesta)'; }
+      optsHtml += `<div class="${cls}"><strong>${LETTERS[i]}.</strong> ${optText}${marker}</div>`;
+    });
+
+    const div = document.createElement('div');
+    div.className = `review-item ${status}`;
+    div.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+        <span class="review-tag ${tagClass}">${tagText}</span>
+        <span style="font-size:0.8rem; color:var(--muted);">${item.topic} · Original #${item.num}</span>
+      </div>
+      <p style="margin:6px 0 10px; font-weight:600;">${idx + 1}. ${item.q}</p>
+      ${optsHtml}
+      <div class="just-box"><strong>Justificación:</strong> ${item.just}</div>
+    `;
+    container.appendChild(div);
+  });
+
+  if (shown === 0) {
+    container.innerHTML = `<p style="color:var(--muted); text-align:center; padding:18px;">No hay preguntas en esta categoría.</p>`;
+  }
+}
+</script>
+</body>
+</html>
